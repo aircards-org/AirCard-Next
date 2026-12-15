@@ -1,0 +1,212 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Test, Build and Publish Release
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    env:
+      SCHEME: AirCardNext
+      DERIVED_DATA: ${{ github.workspace }}/DerivedData
+      OUTPUT_DIR: ${{ github.workspace }}/dist
+      TAG_NAME: ${{ github.ref_name }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          VERSION="${TAG_NAME#v}"
+
+          if [[ -z "$VERSION" || "$VERSION" == */* ]]; then
+            echo "::error::Invalid release tag: $TAG_NAME"
+            exit 1
+          fi
+
+          echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IPA_NAME=AirCardNext-${TAG_NAME}.ipa" >> "$GITHUB_ENV"
+          echo "SOURCE_NAME=AirCardNext-src-${TAG_NAME}.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Select latest Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          XCODE_APP="$(ls -1d /Applications/Xcode_*.app | sort -V | tail -n 1)"
+          if [[ -z "$XCODE_APP" ]]; then
+            echo "::error::No Xcode installation found."
+            exit 1
+          fi
+
+          sudo xcode-select --switch "$XCODE_APP/Contents/Developer"
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodegen generate
+
+      - name: Select available iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          UDID="$(xcrun simctl list devices available | awk '
+            /iPhone/ && !found {
+              if (match($0, /\([0-9A-Fa-f-]{36}\)/)) {
+                print substr($0, RSTART + 1, RLENGTH - 2)
+                found = 1
+              }
+            }
+          ')"
+
+          if [[ -z "$UDID" ]]; then
+            echo "::error::No available iPhone simulator found."
+            xcrun simctl list devices available
+            exit 1
+          fi
+
+          echo "Selected simulator: $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          xcodebuild test \
+            -project AirCardNext.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$DERIVED_DATA" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned Release
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          xcodebuild build \
+            -project AirCardNext.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$DERIVED_DATA" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/AirCardNext.app"
+
+          if [[ ! -d "$APP_PATH" ]]; then
+            echo "::error::Application bundle not found: $APP_PATH"
+            exit 1
+          fi
+
+          mkdir -p "$OUTPUT_DIR/Payload"
+          ditto "$APP_PATH" "$OUTPUT_DIR/Payload/AirCardNext.app"
+
+          (
+            cd "$OUTPUT_DIR"
+            zip -qry "$IPA_NAME" Payload
+          )
+
+      - name: Archive corresponding source code
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git archive \
+            --format=tar.gz \
+            --prefix="AirCardNext-${TAG_NAME}/" \
+            --output="$OUTPUT_DIR/$SOURCE_NAME" \
+            HEAD
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          (
+            cd "$OUTPUT_DIR"
+            shasum -a 256 "$IPA_NAME" "$SOURCE_NAME" > sha256sums.txt
+            cat sha256sums.txt
+          )
+
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat > "$OUTPUT_DIR/release-notes.md" <<EOF
+          ## AirCard Next ${TAG_NAME}
+
+          AirCard Next iOS 客户端发布版本，支持 iOS 16 及以上系统。
+
+          ### 下载说明
+
+          - \`${IPA_NAME}\`：Release 模式构建的未签名 IPA，安装前需自行签名。
+          - \`${SOURCE_NAME}\`：与本次发布版本对应的源码归档。
+          - \`sha256sums.txt\`：IPA 和源码包的 SHA-256 校验值。
+
+          ### GPL 开源说明
+
+          本项目遵循 GPL 许可证发布。本次发布所对应的源代码随发布附件一并提供，包含仓库中的工程配置及构建脚本。
+
+          你可以依据 GPL 许可证的条款获取、修改和再分发源代码。具体许可条款请参阅源码包中的许可证文件。
+
+          对应源码版本：[${TAG_NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${TAG_NAME})
+          EOF
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          gh release create "$TAG_NAME" \
+            "$OUTPUT_DIR/$IPA_NAME" \
+            "$OUTPUT_DIR/$SOURCE_NAME" \
+            "$OUTPUT_DIR/sha256sums.txt" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "AirCard Next ${TAG_NAME}" \
+            --notes-file "$OUTPUT_DIR/release-notes.md"

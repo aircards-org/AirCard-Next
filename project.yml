@@ -1,0 +1,103 @@
+name: AirCardNext
+
+options:
+  bundleIdPrefix: org.aircards
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  developmentLanguage: zh-Hans
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  AirCardNext:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources
+      - path: Resources
+        optional: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.AirCardNext
+        PRODUCT_NAME: AirCardNext
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "NO"
+        INFOPLIST_FILE: Config/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/AirCardNext.entitlements
+    entitlements:
+      path: Config/AirCardNext.entitlements
+      properties: {}
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: AirCard
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundlePackageType: APPL
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: org.aircards.AirCardNext
+            CFBundleTypeRole: Editor
+            CFBundleURLSchemes:
+              - aircard
+        NSPhotoLibraryAddUsageDescription: 用于将卡面图片保存到你的相册。
+        NSPhotoLibraryUsageDescription: 用于从相册选择图片作为自定义卡面。
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        LSRequiresIPhoneOS: true
+
+  AirCardNextTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Tests
+        optional: true
+    dependencies:
+      - target: AirCardNext
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.AirCardNextTests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/AirCardNext.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AirCardNext"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  AirCardNext:
+    build:
+      targets:
+        AirCardNext: all
+        AirCardNextTests:
+          - test
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: AirCardNextTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

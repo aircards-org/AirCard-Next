@@ -15,7 +15,7 @@ concurrency:
 jobs:
   release:
     name: Test, Build and Publish Release
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 45
 
     env:

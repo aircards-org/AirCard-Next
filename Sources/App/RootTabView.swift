@@ -31,10 +31,7 @@ struct RootTabView: View {
         }
         .tint(Tokens.interactive)
         .sheet(item: $router.applyRequest) { request in
-            ApplyFlowView(
-                productId: request.productId,
-                title: request.title
-            )
+            ApplyFlowView(request: request)
             .tint(Tokens.interactive)
         }
     }

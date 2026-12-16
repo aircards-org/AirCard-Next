@@ -370,7 +370,7 @@ struct CardApplyWorkflow: View {
             Haptics.light()
         } label: {
             HStack(spacing: Tokens.Spacing.sm12) {
-                CardFaceView(image: card.thumbnail, width: 88)
+                CardFaceView(image: card.thumbnail.flatMap(UIImage.init(data:)), width: 88)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs4) {
@@ -560,7 +560,7 @@ struct CardApplyWorkflow: View {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.section24) {
                     comparisonSection(
                         title: "当前卡面",
-                        image: selectedCard?.thumbnail
+                        image: selectedCard?.thumbnail.flatMap(UIImage.init(data:))
                     )
 
                     comparisonSection(
@@ -1100,7 +1100,7 @@ private enum CardApplyImageRenderer {
             image.draw(in: drawRect)
         }
 
-        return ImageNormalizer.normalized(rendered)
+        return ImageNormalizer.normalized(rendered, target: targetSize)
     }
 }
 

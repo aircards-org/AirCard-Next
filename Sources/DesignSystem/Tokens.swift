@@ -75,6 +75,17 @@ enum Tokens {
         static let section: CGFloat = 24
         static let rowHorizontal: CGFloat = 16
         static let rowVertical: CGFloat = 12
+
+        // Numeric aliases used by feature views.
+        static let xxs4: CGFloat = 4
+        static let xs8: CGFloat = 8
+        static let sm12: CGFloat = 12
+        static let md16: CGFloat = 16
+        static let lg20: CGFloat = 20
+        static let xl24: CGFloat = 24
+        static let xxl32: CGFloat = 32
+        static let pageHorizontal20: CGFloat = 20
+        static let section24: CGFloat = 24
     }
 
     // MARK: - Corner Radius

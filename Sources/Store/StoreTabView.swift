@@ -325,7 +325,7 @@ private enum StoreTabSelection {
                 }
             }
 
-            for (index, value) in cases.enumerated() where index == 1 {
+            for (index, value) in Array(cases).enumerated() where index == 1 {
                 if let tab = value as? T {
                     selection = tab
                 }
@@ -678,7 +678,7 @@ final class StoreWebModel: NSObject, ObservableObject {
                 }
 
                 do {
-                    let purchases = await self.session.refresh()
+                    let purchases = try await self.session.refresh()
 
                     guard !Task.isCancelled else {
                         return
@@ -911,7 +911,7 @@ final class StoreWebModel: NSObject, ObservableObject {
             }
 
             do {
-                _ = await self.session.refresh()
+                _ = try await self.session.refresh()
 
                 guard !Task.isCancelled else {
                     return
@@ -965,7 +965,7 @@ final class StoreWebModel: NSObject, ObservableObject {
                 }
 
                 do {
-                    let purchases = await self.session.refresh()
+                    let purchases = try await self.session.refresh()
 
                     guard !Task.isCancelled,
                           self.checkoutURL == url else {
@@ -1050,7 +1050,7 @@ final class StoreWebModel: NSObject, ObservableObject {
         }
 
         if nsError.domain == WKError.errorDomain,
-           nsError.code == WKError.Code.frameLoadInterruptedByPolicyChange.rawValue {
+           nsError.code == 102 /* WKErrorFrameLoadInterruptedByPolicyChange */ {
             return
         }
 

@@ -325,11 +325,15 @@ private enum StoreTabSelection {
                 }
             }
 
-            for (index, value) in Array(cases).enumerated() where index == 1 {
-                if let tab = value as? T {
-                    selection = tab
+            var index = 0
+            for value in cases {
+                if index == 1 {
+                    if let tab = value as? T {
+                        selection = tab
+                    }
+                    return
                 }
-                return
+                index += 1
             }
         }
 

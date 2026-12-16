@@ -12,7 +12,7 @@ final class AppLogger: @unchecked Sendable {
         qos: .utility
     )
 
-    private let logger: OSLog.Logger
+    private let logger: Logger
     private let fileManager: FileManager
     private let fileURL: URL?
     private let dateFormatter: ISO8601DateFormatter
@@ -22,7 +22,7 @@ final class AppLogger: @unchecked Sendable {
 
         self.fileManager = fileManager
 
-        self.logger = OSLog.Logger(
+        self.logger = Logger(
             subsystem: Bundle.main.bundleIdentifier
                 ?? "org.aircards.AirCardNext",
             category: "Application"

@@ -1,103 +1,102 @@
 name: AirCardNext
-
 options:
-  bundleIdPrefix: org.aircards
+  developmentLanguage: en
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
-  generateEmptyDirectories: true
-  developmentLanguage: zh-Hans
 
 settings:
   base:
-    SWIFT_VERSION: "5.10"
-    CODE_SIGNING_ALLOWED: "NO"
-    CODE_SIGNING_REQUIRED: "NO"
-    CODE_SIGN_IDENTITY: ""
-    TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "0.1.0"
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_BITCODE: NO
 
 targets:
   AirCardNext:
     type: application
     platform: iOS
-    deploymentTarget: "16.0"
     sources:
       - path: Sources
-      - path: Resources
-        optional: true
+        excludes:
+          - Widgets/**
+    dependencies:
+      - target: AirCardNextWidgets
+        embed: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.AirCardNext
         PRODUCT_NAME: AirCardNext
-        SWIFT_VERSION: "5.0"
-        GENERATE_INFOPLIST_FILE: "NO"
-        INFOPLIST_FILE: Config/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Config/AirCardNext.entitlements
-    entitlements:
-      path: Config/AirCardNext.entitlements
-      properties: {}
-    info:
-      path: Config/Info.plist
-      properties:
-        CFBundleDisplayName: AirCard
-        CFBundleName: $(PRODUCT_NAME)
-        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
-        CFBundleExecutable: $(EXECUTABLE_NAME)
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundlePackageType: APPL
-        UILaunchScreen: {}
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: false
-        CFBundleURLTypes:
-          - CFBundleURLName: org.aircards.AirCardNext
-            CFBundleTypeRole: Editor
-            CFBundleURLSchemes:
-              - aircard
-        NSPhotoLibraryAddUsageDescription: AirCard saves card face images to Photos.
-        NSPhotoLibraryUsageDescription: AirCard lets you choose images from Photos to use as custom card faces.
-        ITSAppUsesNonExemptEncryption: false
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-        UIRequiresFullScreen: true
-        LSRequiresIPhoneOS: true
+        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.next
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: AirCardNext.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Access/CardFace-Bridging-Header.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: NO
+        OTHER_LDFLAGS: "-Wl,-no_compact_unwind"
+
+  AirCardNextWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Sources/Widgets/FacetWidgets.swift
+      - path: Sources/Access/Hotd0gShim.m
+      - path: Sources/Core/Hotd0g.swift
+      - path: Sources/Core/BadgeStore.swift
+      - path: Sources/App/BadgeIntents.swift
+      - path: Sources/Widgets/Resources
+    settings:
+      base:
+        PRODUCT_NAME: AirCardNextWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.next.Widgets
+        INFOPLIST_FILE: Sources/Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/Widgets/FacetWidgets.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Widgets/WidgetBridge.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: WIDGET_EXTENSION
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        OTHER_LDFLAGS: "-Wl,-no_compact_unwind"
 
   AirCardNextTests:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: "16.0"
     sources:
-      - path: Tests
-        optional: true
-    dependencies:
-      - target: AirCardNext
+      # Policy files are pure Foundation and are compiled straight into the
+      # test bundle, so no host app is needed. Tests/StatusBarArchiveTests.swift
+      # is a standalone @main program (scripts/test-status-bar.sh) and is
+      # deliberately not part of this target.
+      - path: Tests/NavigationPolicyTests.swift
+      - path: Tests/DownloadPolicyTests.swift
+      - path: Sources/App/Community/NavigationPolicy.swift
+      - path: Sources/App/Community/DownloadPolicy.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.AirCardNextTests
-        SWIFT_VERSION: "5.0"
-        GENERATE_INFOPLIST_FILE: "YES"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/AirCardNext.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AirCardNext"
-        BUNDLE_LOADER: "$(TEST_HOST)"
+        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.next.Tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
 
 schemes:
   AirCardNext:
     build:
       targets:
         AirCardNext: all
+        AirCardNextWidgets: all
         AirCardNextTests:
           - test
-    run:
-      config: Debug
     test:
       config: Debug
-      gatherCoverageData: true
       targets:
         - name: AirCardNextTests
-    profile:
-      config: Release
-    analyze:
-      config: Debug
-    archive:
-      config: Release

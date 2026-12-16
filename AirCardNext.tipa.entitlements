@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  TrollStore entitlements, fake-signed into the main binary with ldid and
+  kept by TrollStore at install time. Purpose: leave the sandbox and read /
+  write system files under /var/mobile/Library directly, without hotd0g.
+  Wallet passes, home layout, status bar and badges then use plain open(),
+  independent of iOS version.
+
+  - no-sandbox: drop the sandbox for full-disk read/write; the app data
+    container is kept so the app still launches. (Do not add
+    container-required=false / no-container: those really remove the
+    container and iOS 16 kills the app at launch.)
+  - platform-application: a GUI app outside the sandbox must be a platform
+    binary to reach backboardd / frontboard scene services.
+  - IOKit user-client exceptions: platform-application tightens IOKit; GUI
+    rendering needs IOSurface / IOMobileFramebuffer / AGXDevice, etc.
+  - exception.files root read-write + file-read-data + open-by-id:
+    full-disk file access fallback.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.private.security.no-sandbox</key>
+	<true/>
+	<key>platform-application</key>
+	<true/>
+
+	<key>com.apple.security.exception.files.absolute-path.read-write</key>
+	<array>
+		<string>/</string>
+	</array>
+	<key>file-read-data</key>
+	<true/>
+	<key>com.apple.private.vfs.open-by-id</key>
+	<true/>
+
+	<key>com.apple.security.iokit-user-client-class</key>
+	<array>
+		<string>IOUserClient</string>
+		<string>IOSurfaceRootUserClient</string>
+		<string>IOMobileFramebufferUserClient</string>
+		<string>AGXDeviceUserClient</string>
+		<string>IOHDIXControllerUserClient</string>
+	</array>
+</dict>
+</plist>

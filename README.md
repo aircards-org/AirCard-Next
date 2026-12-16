@@ -1,226 +1,150 @@
+English | [简体中文](README.zh-CN.md)
+
 # AirCard Next
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+An open-source iOS app that combines the [AirCards community](https://aircards.org/) with Facet’s native Wallet card-face and system customization tools.
 
-*More languages will be added at the official release.*
+**Version:** 0.2.0 · **Bundle ID:** `org.aircards.next` · **Platform:** iOS 16.0+ · **License:** GPL-3.0
 
-![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)
-![Platform: iOS 16.0+](https://img.shields.io/badge/platform-iOS%2016.0%2B-lightgrey.svg)
-![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
+> **Build status:** v0.2.0 has not yet been verified on a real device or in CI. The first build is pending.
 
-AirCard Next is an iOS companion app for the [aircards.org](https://aircards.org) store. You can browse and buy Apple Wallet card-face art in the app, then apply the purchased art to the cards in Apple Wallet on your iPhone. The app backs up the original card face automatically and can restore it. The core loop is **shop → buy → apply**, in a single flow.
+## Architecture
 
-> [!IMPORTANT]
-> **Alpha software (v0.1.0).** This version has **not yet been verified end-to-end on a real device**. It was developed on Linux. CI only guarantees that the project builds and that unit tests pass. Expect rough edges, and read [Known Limitations](#known-limitations) before you install it.
+AirCard Next is a SwiftUI app with two decoupled parts.
 
-> [!WARNING]
-> **Applying a card face modifies system files on your device.** Modifying system files carries risk. AirCard Next automatically creates a backup before every apply, and you can restore it with one tap. The first (original) backup cannot be deleted. Use the app at your own risk.
+### 1. Community
+
+The first and default tab is a plain `WKWebView` loading [https://aircards.org/](https://aircards.org/).
+
+- There is no native navigation bar. The website owns its header and the top safe area.
+- Login and session state live exclusively in WebView cookies.
+- The native app never reads or displays website login state.
+- There is no native account or JavaScript bridge.
+- Stripe checkout and other HTTPS pages stay inside the WebView.
+- Popups opened through `window.open` appear in a sheet.
+
+#### Card-face download flow
+
+1. Download a card-face image from the community website.
+2. The app intercepts the download and saves the image to `Documents/CommunityDownloads` inside its sandbox.
+3. Choose what to do with the downloaded image:
+   - **Apply to a Wallet card:** Choose a card, and the image is prefilled in the Wallet Card Face tool.
+   - **Save to Photos:** Save the image to the Photos library.
+
+The download directory retains at most 20 files for up to 14 days.
+
+### 2. Tools, Backups & About
+
+These tabs are based on [Facet](https://github.com/huami1314/Facet) v0.2.3 by huami1314, vendored with minimal modifications.
+
+The native tools operate independently of the community website and its login session.
 
 ## Features
 
-- **In-app store.** The aircards.org store runs in a WebView and keeps your sign-in across launches. Browsing, sign-in, purchases and your purchased library all reuse the website.
-- **Checkout in a separate sheet.** Stripe Checkout opens in its own sheet, with no script injection. When checkout returns to aircards.org, the app detects the purchase and shows a native banner that guides you to apply it.
-- **Download interception.** When you download a purchased product on the website, the app takes over and offers three actions: **apply to Wallet**, **save to Photos** or **share**.
-- **My Cards (native).** This tab lists your Apple Wallet cards and shows a grid of the card faces you have purchased.
-- **One-tap apply flow.** The flow runs in this order:
-  1. Choose a Wallet card.
-  2. Crop the art to 1536×969.
-  3. Confirm.
-  4. The app backs up the current card face automatically.
-  5. The app writes the new card face.
-  6. The app refreshes.
-- **Backup & restore.** Every apply is preceded by a backup, and you can restore with one tap. The original backup is protected and cannot be deleted.
-- **Tools.** This tab holds entry points for a Facet-style system customization toolset. See [Tools status](#tools-status) for what works today.
-- **Settings & About.** Includes the license page, Facet attribution and instructions for obtaining the source code.
+- Wallet card-face scanning, replacement, backup and restoration
+- Custom app icons
+- AI Home Organizer
+- App badge customization
+- Status bar customization
+- Camera switches
+- System tweaks
+- Call recording tone customization
+- SpringBoard refresh
+- Session log
+- Backups center
+- Control Center widgets (iOS 18+)
 
-### Tools status
+## Requirements
 
-| Tool | Status in v0.1 |
-|---|---|
-| Home Screen (SpringBoard) refresh | ✅ Working |
-| In-app log viewer | ✅ Working |
-| App icons | 🚧 Entry present, not yet functional |
-| Badges | 🚧 Entry present, not yet functional |
-| Status bar | 🚧 Entry present, not yet functional |
-| Camera options | 🚧 Entry present, not yet functional |
-| System options | 🚧 Entry present, not yet functional |
-| Call tones | 🚧 Entry present, not yet functional |
-| Shortcuts / widgets | 🚧 Entry present, not yet functional |
+- iOS 16.0 or later
+- iOS 18.0 or later for Control Center widgets
+- Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) for building from source
+- A suitable signing or sideloading method for installation
 
-The entries marked 🚧 are placeholders. They will be completed in later versions.
+Upstream Facet lists compatibility with iOS 16.0–27.3 RC. This is upstream compatibility information, not a verified compatibility range for AirCard Next v0.2.0.
 
-## Screenshots
+No jailbreak is required. Depending on your signing method, initial sideloading setup may require a computer once.
 
-Screenshots will be added once the app has been verified on a real device.
+## Build & install
 
-| Store | My Cards | Apply flow | Tools | Settings |
-|---|---|---|---|---|
-| *coming soon* | *coming soon* | *coming soon* | *coming soon* | *coming soon* |
+### Build with XcodeGen
 
-## How it works
+The Xcode project is generated from `project.yml`.
 
-AirCard Next is a native SwiftUI shell around a WKWebView. The native side handles only what the website cannot do: replacing Wallet card faces, backup and restore, and the tools.
 
-### Tabs
 
-| Tab | Implementation |
-|---|---|
-| Store | WKWebView hosting aircards.org, using a persistent website data store |
-| My Cards | Native: Wallet cards and a grid of purchased card faces |
-| Tools | Native |
-| Settings | Native |
+Install XcodeGen, generate the project, and open it in Xcode:
 
-### Ways to start the apply flow
+    brew install xcodegen
+    xcodegen generate
+    open AirCardNext.xcodeproj
 
-There are three entry points, and all of them lead into the same native `ApplyFlow`. None of them require changes to the website:
+Select the `AirCardNext` scheme in Xcode.
 
-1. **The native purchased grid**, which is backed by `/api/commerce/me`.
-2. **A native Apply button** in the navigation bar. It appears when the current page is a product you have purchased.
-3. **Download interception** of purchased products on the website.
+Alternatively, build an unsigned Release configuration from the command line:
 
-### JS Bridge
+    xcodebuild build \
+      -project AirCardNext.xcodeproj \
+      -scheme AirCardNext \
+      -configuration Release \
+      -sdk iphoneos \
+      CODE_SIGNING_ALLOWED=NO
 
-Web pages can call the app through `window.AirCard.call(method, params)`, for example:
+## CI
 
-```js
-window.AirCard.call('card.applyFromProduct', { productId: '...' })
-```
+GitHub Actions runs on `macos-15`, executes unit tests on an iOS simulator, and builds an unsigned Release IPA.
 
-The bridge supports five methods: `app.getInfo`, `card.applyFromProduct`, `nav.open`, `auth.changed` and `ui.haptic`.
+Tagged releases include the following assets:
 
-- **Who can call it.** Only the **main frame**, loaded over **https**, from the **aircards.org** domain. Calls from any other origin are rejected with `FORBIDDEN_ORIGIN`.
-- **What it passes.** The bridge passes only a `productId`. The native side then syncs the WebView cookies and calls the download API itself. Authentication stays server-side, and the large image never passes through JavaScript.
-- **Fallback.** If the download API returns `401`, the app falls back to a fetch from the page context.
+- Unsigned IPA
+- Corresponding source tarball
+- `sha256sums.txt`
 
-The bridge is an enhancement path. The full loop also works without any bridge-aware website changes.
+## Installation
 
-### Card-face writing
+The IPA is **unsigned**. Sign and install it yourself using AltStore, SideStore, Sideloadly, or TrollStore.
 
-Card-face writing in v0.1 is the project's own implementation. It contains no Facet source code.
+Some re-signing tools may rewrite the bundle identifier (`org.aircards.next`) or strip entitlements. This can break widgets (iOS 18+) and the sandbox-token helper.
 
-- **Unsandboxed environments (for example, TrollStore).** The app reads and writes the card files directly.
-- **Ordinary sideload signing.** The system-file access authorization channel that Facet uses here (the hotd0g mechanism) has **not** been ported yet. At runtime, a capability probe checks whether writing is possible. When it is not, the app says so clearly and offers to save the image instead.
+The **About** tab includes a sandbox token (`blobswap`) helper for installations whose app ID does not match the original.
 
-## Build from source
+- `AirCardNext.tipa.entitlements` is retained from upstream Facet for TrollStore packaging. It is not used by CI.
+- The app icon is still the placeholder artwork from upstream Facet.
 
-Requirements:
+## Tests
 
-- macOS
-- Xcode 16
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+- `AirCardNextTests` uses XCTest to cover navigation and download policies. The pure logic is compiled directly into the test bundle.
+- `Tests/StatusBarArchiveTests.swift` is a standalone upstream check, not part of the XCTest target. Run it on macOS with:
 
-Steps:
+      scripts/test-status-bar.sh
 
-```sh
-brew install xcodegen
-xcodegen generate
-open AirCardNext.xcodeproj
-```
+## Localization
 
-Project details:
+- English
+- Simplified Chinese (简体中文)
+- Traditional Chinese (繁體中文)
 
-- Deployment target: iOS 16.0 (iPhone)
-- Bundle ID: `org.aircards.AirCardNext`
-- Version: 0.1.0
+## License and upstream
 
-CI runs on GitHub Actions on macOS. On every push, it builds an unsigned IPA and runs the unit tests. Pushing a `v*` tag publishes a Release that contains the IPA, a source archive and SHA-256 checksums.
+AirCardNext is licensed under the GNU General Public License v3.0 (GPL-3.0). See [LICENSE](LICENSE).
 
-## Installation (sideloading)
+Based on [Facet v0.2.3](https://github.com/huami1314/Facet) by [huami1314](https://github.com/huami1314).
 
-AirCard Next is **not available on the App Store**. It is distributed only as an **unsigned IPA**, which you must sign yourself.
+See [NOTICE.md](NOTICE.md) for third-party notices.
 
-1. Download the IPA from this project's Releases page.
-2. Optionally, verify the file against the published SHA-256 checksum.
-3. Sign and install the IPA with a sideloading tool such as **SideStore**, **AltStore**, **LiveContainer** or **TrollStore**.
-4. When you sign it, the Bundle ID must match the App ID in your provisioning profile. Alternatively, use a wildcard profile.
+## Known limitations
 
-Notes:
+- **Build verification:** v0.2.0 has not yet been verified on a physical device or in CI. The first build is pending.
+- **Apple Pay:** Apple Pay may be unavailable in `WKWebView`. No scripts are injected. Stripe falls back to card entry, and some 3DS popups are handled in a sheet.
+- **Safe area:** The website header must account for the top safe area using `viewport-fit=cover` and `env(safe-area-inset-top)`. Otherwise, it may appear beneath the status bar or Dynamic Island.
+- **Downloads:** Downloads require an attachment response, a `download` attribute, or a blob URL. Long-pressing an inline image is not intercepted.
+- **Widgets:** Widgets require iOS 18+ and correct signing. They are unavailable on iOS 16–17.
+- **Login persistence:** Website sessions rely on cookies only. Clearing app data or reinstalling the app logs you out.
 
-- **Certificate revocation.** Signing certificates can be revoked. If that happens, the app stops launching and you need to re-sign and reinstall it.
-- **Which install method can write card faces.** Under ordinary sideload signing, v0.1 cannot write card faces yet (see [Known Limitations](#known-limitations)). An unsandboxed install, such as TrollStore, uses the direct read/write path.
+## Disclaimer
 
-## Relationship to the Aircards website
+Modifying system files is unofficial. **Back up your device first and proceed at your own risk.**
 
-AirCard Next is a companion app for the aircards.org store.
+Some changes may require force-quitting the app, respringing, or rebooting the device.
 
-- **On the website:** your account, the catalog, checkout and your purchased library.
-- **Added by the app:** native Wallet apply, backup and restore, and the tools.
-
-Payments go through the website's Stripe Checkout. The app has no in-app purchases and contains no payment secrets or API keys.
-
-## Relationship to Facet & attribution
-
-AirCard Next is inspired by, and designed around, the open-source project **[Facet](https://github.com/huami1314/Facet)** by **huamidev**, which is licensed under GPL-3.0. Facet provides:
-
-- **Wallet card management:** scan, crop, apply, and backup/restore.
-- **A system customization toolset:** app icons, badges, status bar, camera options, system options, call tones, Shortcuts/widgets, Home Screen refresh and logs.
-
-AirCard Next is an independent codebase. It adds the following on top of that design:
-
-- the aircards.org store WebView shell;
-- the JS Bridge;
-- the native purchased card faces grid and one-tap apply;
-- the CI/Release pipeline.
-
-**v0.1 contains no Facet source code.** If Facet code is vendored in the future, the following will apply:
-
-- Facet's copyright headers will be retained.
-- Changes will be documented in [NOTICE.md](NOTICE.md).
-
-Facet itself credits the following upstream projects, which we acknowledge here as well:
-
-- **hotd0g** by lostfnm (Simon Münch), GPL-3.0
-- **blobswap** by YangJiiii / rooootdev
-- **NeoSpring** by rooootdev, GPL-3.0
-- **AirBeep** by LinkPass888
-- **Nugget** by leminlimez
-
-See [NOTICE.md](NOTICE.md) for full details.
-
-## Privacy & Security
-
-- **Card processing stays on the device.** Cropping, backup and writing all happen locally.
-- **No keys in the app.** The app bundle contains no secrets or API keys.
-- **Payments happen on the website.** They go through aircards.org's Stripe Checkout, not through the app.
-- **The bridge is restricted.** Only the aircards.org main frame over https can call it. Every other origin receives `FORBIDDEN_ORIGIN`.
-- **Authentication stays server-side.** The bridge passes only product IDs. The app downloads images natively using the WebView session cookies.
-- **System file risk is managed.** Modifying system files carries risk. The app backs up automatically before applying, keeps the original backup permanently, and offers one-tap restore.
-
-## Known Limitations
-
-- **Not verified on a real device.** The app was developed on Linux, and CI only guarantees a successful build and passing unit tests. Nothing beyond that has been tested on hardware yet: sideload installation, sign-in, purchase and card-face replacement still need a real-device smoke test.
-- **Card-face writing under ordinary sideload signing is not available yet.** The system-file authorization channel (Facet's hotd0g mechanism) has not been ported.
-  - When the capability probe reports that writing is unavailable, the app tells you clearly and falls back to saving the image.
-  - Two options are under consideration for v0.2: vendoring Facet in a GPL-compliant way, or building an independent channel. That decision has not been made.
-- **Apple Pay is likely unavailable.** It will probably not work in a sideloaded WebView. Card payment is the primary checkout method.
-- **Email OTP links do not sign you in to the app.** A one-time-password link opened in the system browser does not carry the sign-in into the app. In v0.1, enter the verification code manually instead.
-- **Most tools are placeholders.** Only Home Screen refresh and the log viewer work. The other tool entries are not yet functional.
-- **The app UI is currently Chinese only.** These docs are available in English and Chinese, but English localization of the app UI is planned for a later version.
-- **iPhone only, portrait orientation.**
-
-## Roadmap
-
-- [Fastest launch plan (v0.1)](docs/fastest-launch-plan.md): the scope, limitations, launch steps and acceptance criteria for the current version.
-- [Long-term roadmap](docs/long-term-roadmap.md): the path toward native features, the card-writing channel decision, website API evolution, App Store feasibility and risks.
-
-Planned highlights:
-
-| Version | Planned work |
-|---|---|
-| v0.2 | Complete the card-face writing channel; make all tools functional; offline cache of purchases; in-app update notice; English localization; history of card-face changes |
-| v0.3 | Native product list and detail pages; live preview of a card face on a Wallet card |
-| v0.4 | Native sign-in; return from checkout via the `aircard://` URL scheme |
-| v1.0 | Fully native store |
-
-All of these items are plans, not commitments.
-
-## Contributing
-
-Issues and pull requests are welcome. Detailed contribution guidelines will be published later.
-
-## License
-
-AirCard Next is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
-
-For attribution, acknowledgements and source-availability information, see [NOTICE.md](NOTICE.md). Every Release includes the corresponding source archive alongside the IPA.
-
+This software is provided as-is, without warranty, under the terms of the GPL-3.0.

@@ -178,7 +178,9 @@ jobs:
           cat > "$OUTPUT_DIR/release-notes.md" <<EOF
           ## AirCard Next ${TAG_NAME}
 
-          AirCard Next iOS client release. Requires iOS 16 or later.
+          AirCard Next iOS release. Requires iOS 16 or later (widgets iOS 18+).
+          Community tab embeds aircards.org; tools are based on the open-source
+          Facet app (GPL-3.0, see NOTICE.md in the source archive).
 
           ### Downloads
 

@@ -1,162 +1,219 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import Foundation
 import XCTest
-@testable import AirCardNext
 
 final class NavigationPolicyTests: XCTestCase {
-
-    // MARK: - Navigation decisions
-
-    func testAircardsDomainIsAllowed() throws {
-        let url = try XCTUnwrap(URL(string: "https://aircards.org/"))
-        let decision = NavigationPolicy.decide(
-            url: url,
-            isMainFrame: true
-        )
-
-        guard case .allow = decision else {
-            XCTFail("Expected .allow for aircards.org, got \(decision)")
-            return
-        }
+    func testAirCardsMainFrameIsAllowed() {
+        XCTAssertEqual(decision("https://aircards.org/"), .allow)
+        XCTAssertEqual(decision("https://www.aircards.org/community"), .allow)
     }
 
-    func testAircardsCommunityPageIsAllowed() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/zh-CN/community/")
+    func testStripeCheckoutIsAllowed() {
+        XCTAssertEqual(
+            decision("https://checkout.stripe.com/c/pay/example"),
+            .allow
         )
-        let decision = NavigationPolicy.decide(
-            url: url,
-            isMainFrame: true
-        )
-
-        guard case .allow = decision else {
-            XCTFail("Expected .allow for an Aircards page, got \(decision)")
-            return
-        }
     }
 
-    func testStripeCheckoutOpensCheckoutSheet() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://checkout.stripe.com/c/pay/cs_test_123")
+    func testBankAuthenticationIsAllowed() {
+        XCTAssertEqual(
+            decision("https://3ds.example-bank.com/authenticate"),
+            .allow
         )
-        let decision = NavigationPolicy.decide(
-            url: url,
-            isMainFrame: true
-        )
-
-        guard case .checkoutSheet = decision else {
-            XCTFail("Expected .checkoutSheet for Stripe Checkout, got \(decision)")
-            return
-        }
     }
 
-    func testOtherHTTPSURLUsesSafari() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://example.com/articles/123?source=aircard")
-        )
-        let decision = NavigationPolicy.decide(
-            url: url,
-            isMainFrame: true
-        )
-
-        guard case .safari = decision else {
-            XCTFail("Expected .safari for an external HTTPS URL, got \(decision)")
-            return
-        }
+    func testExternalHTTPNavigationIsAllowed() {
+        XCTAssertEqual(decision("http://example.com/"), .allow)
     }
 
-    func testMailtoURLUsesExternalHandler() throws {
-        let url = try XCTUnwrap(
-            URL(string: "mailto:support@example.com")
-        )
-        let decision = NavigationPolicy.decide(
-            url: url,
-            isMainFrame: true
-        )
-
-        guard case .external = decision else {
-            XCTFail("Expected .external for a mailto URL, got \(decision)")
-            return
-        }
-    }
-
-    func testClerkDomainIsAllowed() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://accounts.clerk.com/sign-in")
-        )
-        let decision = NavigationPolicy.decide(
-            url: url,
-            isMainFrame: true
-        )
-
-        guard case .allow = decision else {
-            XCTFail("Expected .allow for a Clerk domain, got \(decision)")
-            return
-        }
-    }
-
-    // MARK: - Product IDs
-
-    func testProductIDFromLocalizedCommunityURLWithTrailingSlash() throws {
-        let expectedID = "0123456789abcdef0123456789abcdef"
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/zh-CN/community/\(expectedID)/")
+    func testSubframeHTTPNavigationIsAllowed() {
+        XCTAssertEqual(
+            decision(
+                "https://3ds.example-bank.com/challenge",
+                isMainFrame: false
+            ),
+            .allow
         )
 
         XCTAssertEqual(
-            NavigationPolicy.productID(from: url),
-            expectedID
+            decision("http://example.com/frame", isMainFrame: false),
+            .allow
         )
     }
 
-    func testProductIDFromLocalizedWallpapersURL() throws {
-        let expectedID = "abcdef0123456789abcdef0123456789"
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/en/wallpapers/\(expectedID)")
+    func testBlankTargetOnAirCardsLoadsInMainWebView() {
+        XCTAssertEqual(
+            decision("https://aircards.org/", targetFrameIsNil: true),
+            .loadInMain
         )
 
         XCTAssertEqual(
-            NavigationPolicy.productID(from: url),
-            expectedID
+            decision(
+                "https://community.aircards.org/posts",
+                targetFrameIsNil: true
+            ),
+            .loadInMain
         )
     }
 
-    func testProductIDReturnsNilForHomepage() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/")
+    func testBlankTargetOnExternalHostOpensPopup() {
+        XCTAssertEqual(
+            decision("https://example.com/", targetFrameIsNil: true),
+            .popup
         )
 
-        XCTAssertNil(NavigationPolicy.productID(from: url))
+        XCTAssertEqual(
+            decision(
+                "https://checkout.stripe.com/pay",
+                targetFrameIsNil: true
+            ),
+            .popup
+        )
     }
 
-    func testProductIDReturnsNilForUnmatchedPath() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/en/about")
-        )
-
-        XCTAssertNil(NavigationPolicy.productID(from: url))
+    func testSimilarHostnamesAreNotAirCardsSubdomains() {
+        for url in [
+            "https://notaircards.org/",
+            "https://aircards.org.example.com/",
+            "https://aircards.org@unrelated.example/"
+        ] {
+            XCTAssertEqual(
+                decision(url, targetFrameIsNil: true),
+                .popup,
+                url
+            )
+        }
     }
 
-    func testProductIDReturnsNilForMissingID() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/zh-CN/community/")
-        )
-
-        XCTAssertNil(NavigationPolicy.productID(from: url))
+    func testCommunicationSchemesOpenDirectly() {
+        for url in [
+            "mailto:hello@example.com",
+            "tel:+15551234567",
+            "sms:+15551234567",
+            "facetime:hello@example.com"
+        ] {
+            XCTAssertEqual(decision(url), .openExternalDirect, url)
+        }
     }
 
-    func testProductIDReturnsNilForShortID() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/en/wallpapers/0123456789abcdef")
-        )
-
-        XCTAssertNil(NavigationPolicy.productID(from: url))
+    func testStoreSchemesRequireConfirmation() {
+        for url in [
+            "itms-apps://apps.apple.com/app/id123456789",
+            "itms://itunes.apple.com/app/id123456789",
+            "market://details?id=org.example.app"
+        ] {
+            XCTAssertEqual(decision(url), .openExternalConfirm, url)
+        }
     }
 
-    func testProductIDReturnsNilForNonHexadecimalID() throws {
-        let url = try XCTUnwrap(
-            URL(string: "https://aircards.org/zh-CN/community/0123456789abcdef0123456789abcdeg/")
+    func testAppleStoreAndMapsHostsRequireConfirmation() {
+        for url in [
+            "https://apps.apple.com/app/id123456789",
+            "https://itunes.apple.com/app/id123456789",
+            "https://maps.apple.com/?q=London",
+            "http://apps.apple.com/app/id123456789",
+            "https://preview.apps.apple.com/app/id123456789",
+            "https://preview.itunes.apple.com/app/id123456789",
+            "https://preview.maps.apple.com/"
+        ] {
+            XCTAssertEqual(decision(url), .openExternalConfirm, url)
+            XCTAssertEqual(
+                decision(url, targetFrameIsNil: true),
+                .openExternalConfirm,
+                url
+            )
+        }
+    }
+
+    func testSimilarAppleHostnamesRemainInWebView() {
+        for url in [
+            "https://notapps.apple.com/",
+            "https://apps.apple.com.example.org/",
+            "https://maps.apple.com.example.org/"
+        ] {
+            XCTAssertEqual(decision(url), .allow, url)
+        }
+    }
+
+    func testJavaScriptAndFileSchemesAreCancelled() {
+        XCTAssertEqual(decision("javascript:alert(1)"), .cancel)
+        XCTAssertEqual(decision("file:///tmp/example.html"), .cancel)
+    }
+
+    func testInternalWebContentSchemesAreAllowed() {
+        for url in [
+            "about:blank",
+            "blob:https://aircards.org/550e8400-e29b-41d4-a716-446655440000",
+            "data:text/plain,Hello"
+        ] {
+            XCTAssertEqual(decision(url), .allow, url)
+        }
+    }
+
+    func testUnknownSchemeRequiresConfirmation() {
+        XCTAssertEqual(
+            decision("example-app://open/resource"),
+            .openExternalConfirm
+        )
+    }
+
+    func testSchemeAndHostComparisonsAreCaseInsensitive() {
+        XCTAssertEqual(
+            decision("HTTPS://AIRCArDS.ORG/", targetFrameIsNil: true),
+            .loadInMain
         )
 
-        XCTAssertNil(NavigationPolicy.productID(from: url))
+        XCTAssertEqual(
+            decision(
+                "HtTpS://Community.AirCards.Org/",
+                targetFrameIsNil: true
+            ),
+            .loadInMain
+        )
+
+        XCTAssertEqual(
+            decision("HTTPS://APPS.APPLE.COM/app/id123456789"),
+            .openExternalConfirm
+        )
+
+        XCTAssertEqual(
+            decision("MAILTO:hello@example.com"),
+            .openExternalDirect
+        )
+
+        XCTAssertEqual(decision("JaVaScRiPt:alert(1)"), .cancel)
+        XCTAssertEqual(decision("FILE:///tmp/example.html"), .cancel)
+        XCTAssertEqual(decision("ABOUT:blank"), .allow)
+    }
+
+    func testNilURLIsCancelled() {
+        XCTAssertEqual(
+            NavigationPolicy.decide(
+                url: nil,
+                isMainFrame: true,
+                targetFrameIsNil: false
+            ),
+            .cancel
+        )
+    }
+
+    private func decision(
+        _ string: String,
+        isMainFrame: Bool = true,
+        targetFrameIsNil: Bool = false,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> NavigationPolicy.Decision {
+        guard let url = URL(string: string) else {
+            XCTFail("Invalid test URL: \(string)", file: file, line: line)
+            return .cancel
+        }
+
+        return NavigationPolicy.decide(
+            url: url,
+            isMainFrame: isMainFrame,
+            targetFrameIsNil: targetFrameIsNil
+        )
     }
 }

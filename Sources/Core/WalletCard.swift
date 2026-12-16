@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  WalletCard.swift
+//  A Wallet card read from /private/var/mobile/Library/Passes/Cards.
+//
+
+import Foundation
+
+struct WalletCard: Identifiable, Hashable {
+    let id: String            // pass id / filename (without .pkpass)
+    let directory: String     // Absolute path
+    var organization: String
+    var title: String
+    var network: String
+    var passType: String
+    var thumbnailPNG: Data?
+    var appliedAt: Date?      // When this app last wrote the artwork
+    var artworkHash: String   // Short hash of the current @3x artwork, used to verify that the write succeeded
+
+    var displayName: String {
+        if !title.isEmpty { return title }
+        if !organization.isEmpty { return organization }
+        return id
+    }
+
+    var subtitle: String {
+        var parts: [String] = []
+        if !organization.isEmpty { parts.append(organization) }
+        if !network.isEmpty { parts.append(network) }
+        if appliedAt != nil { parts.append(L("Custom artwork")) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+struct BackupEntry: Identifiable, Hashable {
+    let id: String            // Directory name
+    let cardID: String
+    let cardName: String
+    let createdAt: Date
+    let fileCount: Int
+    let direction: String     // flash / restore
+}

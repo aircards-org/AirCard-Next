@@ -84,6 +84,7 @@ struct PrimaryButton: View {
 struct SecondaryButton: View {
     private let title: String
     private let systemImage: String?
+    private let isLoading: Bool
     private let isDisabled: Bool
     private let action: () -> Void
 
@@ -92,11 +93,13 @@ struct SecondaryButton: View {
     init(
         _ title: String,
         systemImage: String? = nil,
+        isLoading: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.isLoading = isLoading
         self.isDisabled = isDisabled
         self.action = action
     }
@@ -144,8 +147,9 @@ struct SecondaryButton: View {
         }
         .buttonStyle(PressFeedbackButtonStyle())
         .opacity(isEnabled && !isDisabled ? 1 : 0.35)
-        .disabled(isDisabled)
+        .disabled(isDisabled || isLoading)
         .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(isLoading ? "处理中" : ""))
     }
 }
 

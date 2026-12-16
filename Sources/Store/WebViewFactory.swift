@@ -29,7 +29,7 @@ enum WebViewFactory {
 
     static func makeStoreWebView(
         router: AppRouter,
-        session: URLSession
+        session: SessionStore
     ) -> WKWebView {
         let configuration = makeConfiguration()
         let contentController = configuration.userContentController

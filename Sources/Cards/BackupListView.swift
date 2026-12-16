@@ -185,7 +185,7 @@ struct BackupListView: View {
             return
         }
 
-        backups = service.backups(for: card).sorted {
+        backups = service.backups(for: card.id).sorted {
             $0.createdAt > $1.createdAt
         }
     }

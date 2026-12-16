@@ -85,6 +85,8 @@ enum NavigationPolicy {
     private static func isClerkHost(_ host: String) -> Bool {
         host == "clerk.aircards.org"
             || host == "accounts.aircards.org"
+            || host == "clerk.com"
+            || host.hasSuffix(".clerk.com")
             || host.hasSuffix(".clerk.accounts.dev")
     }
 }

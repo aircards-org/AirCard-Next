@@ -14,41 +14,41 @@ struct LogView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Tokens.bgPrimary)
-        .navigationTitle("运行日志")
+        .navigationTitle("Logs")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 ShareLink(
                     item: logText,
-                    subject: Text("AirCard Next 运行日志")
+                    subject: Text("AirCard Next Logs")
                 ) {
-                    Label("导出", systemImage: "square.and.arrow.up")
+                    Label("Export", systemImage: "square.and.arrow.up")
                 }
                 .disabled(logText.isEmpty)
-                .accessibilityLabel("导出运行日志")
+                .accessibilityLabel("Export Logs")
 
                 Button(role: .destructive) {
                     showingClearConfirmation = true
                 } label: {
-                    Label("清空", systemImage: "trash")
+                    Label("Clear", systemImage: "trash")
                 }
                 .disabled(logText.isEmpty)
-                .accessibilityLabel("清空运行日志")
+                .accessibilityLabel("Clear Logs")
             }
         }
         .confirmationDialog(
-            "清空运行日志？",
+            "Clear Logs?",
             isPresented: $showingClearConfirmation,
             titleVisibility: .visible
         ) {
-            Button("清空日志", role: .destructive) {
+            Button("Clear Logs", role: .destructive) {
                 AppLogger.shared.clear()
                 reloadLogs()
             }
 
-            Button("取消", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("所有本地运行日志将被永久删除，此操作无法撤销。")
+            Text("All local logs will be permanently deleted. This action cannot be undone.")
         }
         .onAppear {
             reloadLogs()
@@ -80,16 +80,16 @@ struct LogView: View {
                 .foregroundStyle(Tokens.textTertiary)
                 .accessibilityHidden(true)
 
-            Text("暂无运行日志")
+            Text("No Logs Yet")
                 .font(.headline)
                 .foregroundStyle(Tokens.textPrimary)
 
-            Text("应用运行过程中产生的日志将在这里显示。")
+            Text("Logs will appear here as you use the app.")
                 .font(.subheadline)
                 .foregroundStyle(Tokens.textSecondary)
                 .multilineTextAlignment(.center)
 
-            Button("刷新") {
+            Button("Refresh") {
                 reloadLogs()
             }
             .foregroundStyle(Tokens.interactive)

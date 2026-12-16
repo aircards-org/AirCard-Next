@@ -38,8 +38,8 @@ struct CardApplyWorkflow: View {
     }
 
     private enum AdjustmentMode: String, CaseIterable, Identifiable {
-        case fill = "填充"
-        case fit = "适应"
+        case fill = "Fill"
+        case fit = "Fit"
 
         var id: String { rawValue }
     }
@@ -54,11 +54,11 @@ struct CardApplyWorkflow: View {
         var title: String {
             switch self {
             case .backup:
-                return "备份原卡面"
+                return "Back Up Original Card Face"
             case .write:
-                return "写入新卡面"
+                return "Write New Card Face"
             case .refresh:
-                return "刷新钱包"
+                return "Refresh Wallet"
             }
         }
     }
@@ -71,11 +71,11 @@ struct CardApplyWorkflow: View {
         var errorDescription: String? {
             switch self {
             case .invalidImage:
-                return "无法读取卡面图片，请稍后重试。"
+                return "Unable to read the card face image. Try again later."
             case .missingCard:
-                return "未找到所选卡片，请重新选择。"
+                return "The selected card couldn't be found. Select a card again."
             case .missingProduct:
-                return "缺少卡面信息，请关闭后重试。"
+                return "Card face information is missing. Close this screen and try again."
             }
         }
     }
@@ -139,7 +139,7 @@ struct CardApplyWorkflow: View {
                         Button {
                             goBack()
                         } label: {
-                            Label("上一步", systemImage: "chevron.left")
+                            Label("Back", systemImage: "chevron.left")
                         }
                         .foregroundStyle(Tokens.interactive)
                     }
@@ -147,7 +147,7 @@ struct CardApplyWorkflow: View {
 
                 if step != .running && step != .done {
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Button("关闭") {
+                        Button("Close") {
                             close()
                         }
                         .foregroundStyle(Tokens.interactive)
@@ -203,19 +203,19 @@ struct CardApplyWorkflow: View {
     private var navigationTitle: String {
         switch step {
         case .loadingImage:
-            return "获取卡面"
+            return "Get Card Face"
         case .selectCard:
-            return "选择卡片"
+            return "Select Card"
         case .adjust:
-            return "调整卡面"
+            return "Adjust Card Face"
         case .confirm:
-            return "确认应用"
+            return "Confirm Changes"
         case .running:
-            return "正在应用"
+            return "Applying Card Face"
         case .done:
-            return "应用完成"
+            return "Card Face Applied"
         case .failed:
-            return "应用失败"
+            return "Unable to Apply Card Face"
         }
     }
 
@@ -241,7 +241,7 @@ struct CardApplyWorkflow: View {
         ).width < 1536
     }
 
-    // MARK: - 下载
+    // MARK: - Download
 
     private var loadingView: some View {
         VStack(spacing: Tokens.Spacing.xl24) {
@@ -253,7 +253,7 @@ struct CardApplyWorkflow: View {
                     .foregroundStyle(Tokens.textSecondary)
 
                 VStack(spacing: Tokens.Spacing.xs8) {
-                    Text("卡面下载失败")
+                    Text("Unable to Download Card Face")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Tokens.textPrimary)
 
@@ -264,11 +264,11 @@ struct CardApplyWorkflow: View {
                 }
 
                 VStack(spacing: Tokens.Spacing.sm12) {
-                    PrimaryButton("重试", systemImage: "arrow.clockwise") {
+                    PrimaryButton("Retry", systemImage: "arrow.clockwise") {
                         startDownload()
                     }
 
-                    SecondaryButton("关闭") {
+                    SecondaryButton("Close") {
                         close()
                     }
                 }
@@ -278,7 +278,7 @@ struct CardApplyWorkflow: View {
                     .tint(Tokens.interactive)
 
                 VStack(spacing: Tokens.Spacing.xs8) {
-                    Text("正在下载卡面")
+                    Text("Downloading Card Face")
                         .font(.headline)
                         .foregroundStyle(Tokens.textPrimary)
 
@@ -294,7 +294,7 @@ struct CardApplyWorkflow: View {
         .padding(.horizontal, Tokens.Spacing.pageHorizontal20)
     }
 
-    // MARK: - 选择卡片
+    // MARK: - Card Selection
 
     private var selectionView: some View {
         VStack(spacing: 0) {
@@ -302,11 +302,11 @@ struct CardApplyWorkflow: View {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.section24) {
                     if hasSelectableCards {
                         VStack(alignment: .leading, spacing: Tokens.Spacing.xs8) {
-                            Text("选择要更换卡面的卡片")
+                            Text("Select a Card to Customize")
                                 .font(.headline)
                                 .foregroundStyle(Tokens.textPrimary)
 
-                            Text("仅更换所选卡片的外观，原卡面将自动备份。")
+                            Text("Only the selected card's appearance will change. The original card face will be backed up automatically.")
                                 .font(.subheadline)
                                 .foregroundStyle(Tokens.textSecondary)
                         }
@@ -340,7 +340,7 @@ struct CardApplyWorkflow: View {
             bottomBar {
                 if hasSelectableCards {
                     PrimaryButton(
-                        "下一步",
+                        "Next",
                         isDisabled: selectedCard == nil
                     ) {
                         guard selectedCard != nil else { return }
@@ -349,7 +349,7 @@ struct CardApplyWorkflow: View {
                     }
                 } else {
                     SecondaryButton(
-                        "保存到相册",
+                        "Save to Photos",
                         systemImage: "square.and.arrow.down",
                         isLoading: isSaving,
                         isDisabled: sourceImage == nil || isSaving
@@ -374,11 +374,11 @@ struct CardApplyWorkflow: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: Tokens.Spacing.xxs4) {
-                    Text("钱包卡片 \(index + 1)")
+                    Text("Wallet Card \(index + 1)")
                         .font(.body.weight(.medium))
                         .foregroundStyle(Tokens.textPrimary)
 
-                    Text(isSelected ? "已选择" : "轻点选择")
+                    Text(isSelected ? "Selected" : "Tap to Select")
                         .font(.caption)
                         .foregroundStyle(
                             isSelected
@@ -429,7 +429,7 @@ struct CardApplyWorkflow: View {
             }
 
             if cardListError != nil {
-                Button("重新读取卡片") {
+                Button("Reload Cards") {
                     loadCards()
                 }
                 .foregroundStyle(Tokens.interactive)
@@ -466,49 +466,49 @@ struct CardApplyWorkflow: View {
 
     private var unavailableTitle: String {
         if !accessAvailable {
-            return "暂时无法访问钱包"
+            return "Wallet Temporarily Unavailable"
         }
         if cardListError != nil {
-            return "无法读取卡片"
+            return "Unable to Load Cards"
         }
-        return "暂无可用卡片"
+        return "No Cards Available"
     }
 
     private var unavailableMessage: String {
         if !accessAvailable {
-            return "当前设备或系统环境不支持直接更换钱包卡面。你仍然可以将卡面保存到相册。"
+            return "Your device or system configuration doesn't support changing card faces directly in Wallet. You can still save the card face to Photos."
         }
         if let cardListError {
-            return "\(cardListError)\n你也可以先将卡面保存到相册。"
+            return "\(cardListError)\nYou can also save the card face to Photos for now."
         }
-        return "钱包中没有可更换卡面的卡片。请先在钱包中添加卡片，或将卡面保存到相册。"
+        return "No cards in Wallet support changing card faces. Add a card to Wallet or save the card face to Photos."
     }
 
-    // MARK: - 调整卡面
+    // MARK: - Card Face Adjustment
 
     private var adjustmentView: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.section24) {
                     VStack(alignment: .leading, spacing: Tokens.Spacing.sm12) {
-                        Text("卡面预览")
+                        Text("Card Face Preview")
                             .font(.headline)
                             .foregroundStyle(Tokens.textPrimary)
 
                         imagePreview(adjustedImage)
 
-                        Text("卡面尺寸 1536 × 969")
+                        Text("Card Face Size: 1536 × 969")
                             .font(.caption)
                             .foregroundStyle(Tokens.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
 
                     VStack(alignment: .leading, spacing: Tokens.Spacing.sm12) {
-                        Text("显示方式")
+                        Text("Display Mode")
                             .font(.headline)
                             .foregroundStyle(Tokens.textPrimary)
 
-                        Picker("显示方式", selection: $adjustmentMode) {
+                        Picker("Display Mode", selection: $adjustmentMode) {
                             ForEach(AdjustmentMode.allCases) { mode in
                                 Text(mode.rawValue)
                                     .tag(mode)
@@ -521,8 +521,8 @@ struct CardApplyWorkflow: View {
 
                         Text(
                             adjustmentMode == .fill
-                                ? "铺满整个卡面，超出边缘的部分将被裁剪。"
-                                : "完整显示图片，空白区域将使用黑色填充。"
+                                ? "The image fills the entire card face. Anything beyond the edges is cropped."
+                                : "The entire image is shown. Empty space is filled with black."
                         )
                         .font(.subheadline)
                         .foregroundStyle(Tokens.textSecondary)
@@ -532,7 +532,7 @@ struct CardApplyWorkflow: View {
                     if isLowResolution {
                         informationRow(
                             systemImage: "exclamationmark.triangle",
-                            message: "分辨率较低，可能模糊"
+                            message: "The image may appear blurry due to its low resolution."
                         )
                     }
                 }
@@ -542,7 +542,7 @@ struct CardApplyWorkflow: View {
 
             bottomBar {
                 PrimaryButton(
-                    "下一步",
+                    "Next",
                     isDisabled: adjustedImage == nil
                 ) {
                     guard adjustedImage != nil else { return }
@@ -552,25 +552,25 @@ struct CardApplyWorkflow: View {
         }
     }
 
-    // MARK: - 确认
+    // MARK: - Confirmation
 
     private var confirmationView: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.section24) {
                     comparisonSection(
-                        title: "当前卡面",
+                        title: "Current Card Face",
                         image: selectedCard?.thumbnail.flatMap(UIImage.init(data:))
                     )
 
                     comparisonSection(
-                        title: "新卡面",
+                        title: "New Card Face",
                         image: adjustedImage
                     )
 
                     informationRow(
                         systemImage: "clock.arrow.circlepath",
-                        message: "应用前将自动备份原卡面，之后可通过备份记录恢复。"
+                        message: "The original card face will be backed up automatically before the new one is applied. You can restore it later from your backups."
                     )
                 }
                 .padding(.horizontal, Tokens.Spacing.pageHorizontal20)
@@ -579,7 +579,7 @@ struct CardApplyWorkflow: View {
 
             bottomBar {
                 PrimaryButton(
-                    "应用到钱包",
+                    "Apply to Wallet",
                     systemImage: "wallet.pass",
                     isDisabled: selectedCard == nil || adjustedImage == nil
                 ) {
@@ -602,7 +602,7 @@ struct CardApplyWorkflow: View {
         }
     }
 
-    // MARK: - 正在应用
+    // MARK: - Applying Card Face
 
     private var runningView: some View {
         VStack(spacing: Tokens.Spacing.xxl32) {
@@ -613,11 +613,11 @@ struct CardApplyWorkflow: View {
                     .controlSize(.large)
                     .tint(Tokens.interactive)
 
-                Text("正在应用卡面")
+                Text("Applying Card Face")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(Tokens.textPrimary)
 
-                Text("请保持应用在前台，操作完成前不要关闭。")
+                Text("Keep the app open and in the foreground until the process is complete.")
                     .font(.subheadline)
                     .foregroundStyle(Tokens.textSecondary)
                     .multilineTextAlignment(.center)
@@ -676,7 +676,7 @@ struct CardApplyWorkflow: View {
 
             Spacer()
 
-            Text(completed ? "已完成" : active ? "进行中" : "等待中")
+            Text(completed ? "Completed" : active ? "In Progress" : "Waiting")
                 .font(.caption)
                 .foregroundStyle(
                     completed ? Tokens.interactive : Tokens.textSecondary
@@ -686,7 +686,7 @@ struct CardApplyWorkflow: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - 完成与失败
+    // MARK: - Completion and Failure
 
     private var completionView: some View {
         VStack(spacing: 0) {
@@ -698,11 +698,11 @@ struct CardApplyWorkflow: View {
                         .padding(.top, Tokens.Spacing.xxl32)
 
                     VStack(spacing: Tokens.Spacing.xs8) {
-                        Text("已应用")
+                        Text("Applied")
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(Tokens.textPrimary)
 
-                        Text("新卡面已应用到钱包，原卡面已自动备份。")
+                        Text("The new card face has been applied to Wallet. The original card face was backed up automatically.")
                             .font(.subheadline)
                             .foregroundStyle(Tokens.textSecondary)
                             .multilineTextAlignment(.center)
@@ -715,11 +715,11 @@ struct CardApplyWorkflow: View {
             }
 
             bottomBar {
-                PrimaryButton("完成") {
+                PrimaryButton("Done") {
                     close()
                 }
 
-                SecondaryButton("打开钱包", systemImage: "wallet.pass") {
+                SecondaryButton("Open Wallet", systemImage: "wallet.pass") {
                     openWallet()
                 }
             }
@@ -736,7 +736,7 @@ struct CardApplyWorkflow: View {
                         .padding(.top, Tokens.Spacing.xxl32)
 
                     VStack(spacing: Tokens.Spacing.sm12) {
-                        Text("应用失败")
+                        Text("Unable to Apply Card Face")
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(Tokens.textPrimary)
 
@@ -749,7 +749,7 @@ struct CardApplyWorkflow: View {
 
                     informationRow(
                         systemImage: "doc.text.magnifyingglass",
-                        message: "如需排查问题，请前往设置中的「查看日志」检查详细记录。"
+                        message: "For troubleshooting details, go to Settings > Logs."
                     )
                 }
                 .padding(.horizontal, Tokens.Spacing.pageHorizontal20)
@@ -757,14 +757,14 @@ struct CardApplyWorkflow: View {
             }
 
             bottomBar {
-                PrimaryButton("关闭") {
+                PrimaryButton("Close") {
                     close()
                 }
             }
         }
     }
 
-    // MARK: - 通用组件
+    // MARK: - Shared Components
 
     private func imagePreview(_ image: UIImage?) -> some View {
         GeometryReader { geometry in
@@ -775,7 +775,7 @@ struct CardApplyWorkflow: View {
                 )
         }
         .aspectRatio(CGFloat(Tokens.cardAspect), contentMode: .fit)
-        .accessibilityLabel(image == nil ? "暂无卡面预览" : "卡面预览")
+        .accessibilityLabel(image == nil ? "Card Face Preview Unavailable" : "Card Face Preview")
     }
 
     private func informationRow(
@@ -821,7 +821,7 @@ struct CardApplyWorkflow: View {
         .background(Tokens.bgPrimary)
     }
 
-    // MARK: - 流程控制
+    // MARK: - Flow Control
 
     @MainActor
     private func startDownload() {
@@ -921,7 +921,7 @@ struct CardApplyWorkflow: View {
 
                 let service = WalletCardService.shared
 
-                // apply 内部依次执行备份与写入，成功返回后再标记完成。
+                // apply performs the backup and write in sequence. Mark them as complete only after it returns successfully.
                 try service.apply(
                     image: adjustedImage,
                     to: selectedCard,
@@ -952,7 +952,7 @@ struct CardApplyWorkflow: View {
                 let message: String
 
                 if completedStages.contains(RunningStage.write.rawValue) {
-                    message = "卡面已写入，但刷新钱包失败。请检查钱包中的显示状态。\n\(error.localizedDescription)"
+                    message = "The card face was written, but Wallet couldn't refresh. Check how the card appears in Wallet.\n\(error.localizedDescription)"
                 } else {
                     message = error.localizedDescription
                 }
@@ -987,7 +987,7 @@ struct CardApplyWorkflow: View {
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
     }
 
-    // MARK: - 保存到相册
+    // MARK: - Save to Photos
 
     @MainActor
     private func saveToAlbum() {
@@ -1007,7 +1007,7 @@ struct CardApplyWorkflow: View {
 
             guard status == .authorized || status == .limited else {
                 isSaving = false
-                saveMessage = "无法保存图片，请在系统设置中允许添加照片。"
+                saveMessage = "Unable to save the image. Allow the app to add photos in Settings."
                 return
             }
 
@@ -1016,10 +1016,10 @@ struct CardApplyWorkflow: View {
 
                 if let error {
                     saveSucceeded = false
-                    saveMessage = "保存失败：\(error.localizedDescription)"
+                    saveMessage = "Unable to save: \(error.localizedDescription)"
                 } else {
                     saveSucceeded = true
-                    saveMessage = "已保存到相册"
+                    saveMessage = "Saved to Photos"
                     Haptics.success()
                 }
             }
@@ -1027,7 +1027,7 @@ struct CardApplyWorkflow: View {
     }
 }
 
-// MARK: - 卡面图像处理
+// MARK: - Card Face Image Processing
 
 private enum CardApplyImageRenderer {
     private static let targetSize = CGSize(width: 1536, height: 969)
@@ -1104,7 +1104,7 @@ private enum CardApplyImageRenderer {
     }
 }
 
-// MARK: - 相册保存回调
+// MARK: - Photos Save Callback
 
 @MainActor
 private final class CardApplyAlbumWriter: NSObject {

@@ -27,7 +27,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(
                 Self.failure(
                     code: "FORBIDDEN_ORIGIN",
-                    message: "当前页面无权调用原生功能"
+                    message: "This page doesn't have permission to access native features."
                 ),
                 nil
             )
@@ -41,7 +41,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(
                 Self.failure(
                     code: "INVALID_REQUEST",
-                    message: "请求格式不正确"
+                    message: "Invalid request format."
                 ),
                 nil
             )
@@ -52,7 +52,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(
                 Self.failure(
                     code: "UNSUPPORTED",
-                    message: "不支持当前协议版本"
+                    message: "This protocol version isn't supported."
                 ),
                 nil
             )
@@ -66,7 +66,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
                 replyHandler(
                     Self.failure(
                         code: "INVALID_PARAMS",
-                        message: "请求参数格式不正确"
+                        message: "Invalid request parameter format."
                     ),
                     nil
                 )
@@ -109,7 +109,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
         default:
             return Self.failure(
                 code: "UNSUPPORTED",
-                message: "不支持该方法"
+                message: "This method isn't supported."
             )
         }
     }
@@ -140,7 +140,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
               let title = Self.nonEmptyString(params["title"]) else {
             return Self.failure(
                 code: "INVALID_PARAMS",
-                message: "缺少有效的商品 ID 或标题"
+                message: "The product ID or title is missing or invalid."
             )
         }
 
@@ -157,7 +157,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
         guard let route = Self.nonEmptyString(params["route"]) else {
             return Self.failure(
                 code: "INVALID_PARAMS",
-                message: "缺少有效的导航目标"
+                message: "The navigation destination is missing or invalid."
             )
         }
 
@@ -174,7 +174,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
         default:
             return Self.failure(
                 code: "UNSUPPORTED",
-                message: "不支持该导航目标"
+                message: "This navigation destination isn't supported."
             )
         }
 
@@ -187,7 +187,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
         guard let style = Self.nonEmptyString(params["style"]) else {
             return Self.failure(
                 code: "INVALID_PARAMS",
-                message: "缺少有效的触感反馈类型"
+                message: "The haptic feedback type is missing or invalid."
             )
         }
 
@@ -201,7 +201,7 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
         default:
             return Self.failure(
                 code: "UNSUPPORTED",
-                message: "不支持该触感反馈类型"
+                message: "This haptic feedback type isn't supported."
             )
         }
 

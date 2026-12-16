@@ -7,65 +7,65 @@ struct ToolsListView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("外观") {
+                Section("Appearance") {
                     toolRow(
-                        "应用图标",
+                        "App Icon",
                         systemImage: "app.badge",
                         enabled: FeatureFlags.iconTheme
                     )
 
                     toolRow(
-                        "角标",
+                        "Badges",
                         systemImage: "bell.badge",
                         enabled: FeatureFlags.badges
                     )
 
                     toolRow(
-                        "状态栏",
+                        "Status Bar",
                         systemImage: "antenna.radiowaves.left.and.right",
                         enabled: FeatureFlags.statusBar
                     )
                 }
                 .listRowBackground(Tokens.bgElevated)
 
-                Section("系统") {
+                Section("System") {
                     toolRow(
-                        "相机选项",
+                        "Camera Options",
                         systemImage: "camera",
                         enabled: FeatureFlags.cameraOptions
                     )
 
                     toolRow(
-                        "系统选项",
+                        "System Options",
                         systemImage: "gearshape.2",
                         enabled: FeatureFlags.systemOptions
                     )
 
                     toolRow(
-                        "通话提示音",
+                        "Call Tones",
                         systemImage: "phone",
                         enabled: FeatureFlags.callTone
                     )
                 }
                 .listRowBackground(Tokens.bgElevated)
 
-                Section("自动化") {
+                Section("Automation") {
                     toolRow(
-                        "快捷指令与小组件",
+                        "Shortcuts and Widgets",
                         systemImage: "square.grid.2x2",
                         enabled: FeatureFlags.widgets
                     )
                 }
                 .listRowBackground(Tokens.bgElevated)
 
-                Section("维护") {
+                Section("Maintenance") {
                     toolRow(
-                        "主屏幕刷新",
+                        "Refresh Home Screen",
                         systemImage: "arrow.clockwise",
                         enabled: FeatureFlags.springBoardRefresh
                     ) {
                         WalletCardService.shared.refreshSpringBoard()
-                        showToast("已请求刷新")
+                        showToast("Refresh requested")
                     }
 
                     if FeatureFlags.logViewer {
@@ -73,14 +73,14 @@ struct ToolsListView: View {
                             LogView()
                         } label: {
                             toolLabel(
-                                "运行日志",
+                                "Logs",
                                 systemImage: "doc.text",
                                 enabled: true
                             )
                         }
                     } else {
                         toolRow(
-                            "运行日志",
+                            "Logs",
                             systemImage: "doc.text",
                             enabled: false
                         )
@@ -91,7 +91,7 @@ struct ToolsListView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Tokens.bgSecondary)
-            .navigationTitle("工具")
+            .navigationTitle("Tools")
             .navigationBarTitleDisplayMode(.large)
             .overlay(alignment: .bottom) {
                 if let toastMessage {
@@ -136,14 +136,14 @@ struct ToolsListView: View {
     ) -> some View {
         Button {
             guard enabled else {
-                showToast("该功能将在后续版本中提供")
+                showToast("This feature will be available in a future update.")
                 return
             }
 
             if let action {
                 action()
             } else {
-                showToast("该功能暂未开放")
+                showToast("This feature isn't available yet.")
             }
         } label: {
             toolLabel(
@@ -154,7 +154,7 @@ struct ToolsListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint(enabled ? "" : "该功能将在后续版本中提供")
+        .accessibilityHint(enabled ? "" : "This feature will be available in a future update.")
     }
 
     private func toolLabel(
@@ -180,7 +180,7 @@ struct ToolsListView: View {
             Spacer(minLength: Tokens.Spacing.xs8)
 
             if !enabled {
-                Text("后续版本")
+                Text("Future Update")
                     .font(.subheadline)
                     .foregroundStyle(Tokens.textTertiary)
             }

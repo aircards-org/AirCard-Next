@@ -34,7 +34,7 @@ struct LicensesView: View {
             .padding(.vertical, Tokens.Spacing.xl24)
         }
         .background(Tokens.bgPrimary)
-        .navigationTitle("开源许可")
+        .navigationTitle("Open Source Licenses")
         .navigationBarTitleDisplayMode(.inline)
         .textSelection(.enabled)
     }
@@ -51,15 +51,15 @@ struct LicensesView: View {
                 .foregroundStyle(Tokens.textSecondary)
 
             paragraph(
-                "AirCard Next 是一个自由开源软件项目，采用 GNU 通用公共许可证第三版（GPL-3.0）发布。你可以在遵守许可证条款的前提下使用、研究、修改和再发布本项目。"
+                "AirCard Next is a free and open source software project released under the GNU General Public License, version 3 (GPL-3.0). You may use, study, modify, and redistribute this project under the terms of the license."
             )
         }
     }
 
     private var attributionSection: some View {
-        licenseSection("功能设计署名") {
+        licenseSection("Feature Design Credits") {
             paragraph(
-                "AirCard Next 的功能设计基于 Facet 项目（huami1314/Facet）。感谢原作者及所有贡献者在功能探索、交互设计和实现思路方面所做的工作。"
+                "The feature design of AirCard Next is based on the Facet project (huami1314/Facet). Thanks to the original author and all contributors for their work exploring features, designing interactions, and developing implementation approaches."
             )
 
             if let url = URL(string: "https://github.com/huami1314/Facet") {
@@ -81,9 +81,9 @@ struct LicensesView: View {
     }
 
     private var acknowledgementsSection: some View {
-        licenseSection("上游项目致谢") {
+        licenseSection("Upstream Project Acknowledgments") {
             paragraph(
-                "感谢以下上游项目及其开发者、维护者和社区贡献者提供的开源成果、技术探索与实现参考。"
+                "Thanks to the following upstream projects and their developers, maintainers, and community contributors for their open source work, technical research, and reference implementations."
             )
 
             VStack(alignment: .leading, spacing: Tokens.Spacing.sm12) {
@@ -109,80 +109,80 @@ struct LicensesView: View {
             .padding(.vertical, Tokens.Spacing.xxs4)
 
             paragraph(
-                "各上游项目的著作权归原作者及相应权利人所有。其代码、资源和其他材料的使用与分发须遵守各自的许可证及版权声明。此处致谢不代表上游项目对 AirCard Next 的认可或背书。"
+                "Copyright for each upstream project belongs to its original authors and respective rights holders. Use and distribution of their code, resources, and other materials are subject to their respective licenses and copyright notices. These acknowledgments do not imply approval or endorsement of AirCard Next by the upstream projects."
             )
         }
     }
 
     private var sourceSection: some View {
-        licenseSection("获取源代码") {
+        licenseSection("Get the Source Code") {
             paragraph(
-                "请前往 AirCard Next 项目仓库的 Releases（发行版本）页面，找到与你当前安装版本对应的 Release，下载随该版本提供的源码包。"
+                "Go to the Releases page in the AirCard Next repository, find the release that matches your installed version, and download the source code archive provided with that release."
             )
 
             paragraph(
-                "源码包包含对应版本的项目源代码。有关构建环境、依赖项和编译方法，请参阅源码包中的 README、构建文档及相关配置文件。"
+                "The archive contains the project source code for that version. For details about the build environment, dependencies, and compilation instructions, see the README, build documentation, and relevant configuration files in the archive."
             )
 
             paragraph(
-                "你可以在本应用的「设置」→「关于」中查看当前版本号和构建号，以便选择对应的发行版本。"
+                "To find the matching release, check your current version and build number in Settings > About in the app."
             )
         }
     }
 
     private var licenseSummarySection: some View {
-        licenseSection("GPL-3.0 许可摘要") {
+        licenseSection("GPL-3.0 License Summary") {
             licensePoint(
-                title: "自由使用",
-                description: "你可以为任何目的运行本软件，包括个人、学习、研究和商业用途。"
+                title: "Freedom to Use",
+                description: "You may run this software for any purpose, including personal, educational, research, and commercial use."
             )
 
             licensePoint(
-                title: "研究与修改",
-                description: "你可以获取、阅读和修改源代码，并根据自己的需要制作修改版本。仅供自己使用的修改通常无需公开发布。"
+                title: "Study and Modification",
+                description: "You may obtain, read, and modify the source code and create modified versions to suit your needs. You generally don't need to publish modifications made solely for your own use."
             )
 
             licensePoint(
-                title: "复制与再分发",
-                description: "你可以在遵守 GPL-3.0 条款的前提下复制和再分发本软件，包括原始版本和修改版本，也可以收取费用。"
+                title: "Copying and Redistribution",
+                description: "You may copy and redistribute original or modified versions of this software under the terms of GPL-3.0. You may also charge a fee."
             )
 
             licensePoint(
-                title: "提供对应源代码",
-                description: "分发受 GPL-3.0 约束的目标代码或可执行版本时，须按照许可证规定的方式向接收者提供完整的对应源代码，或采用许可证允许的其他提供方式。"
+                title: "Providing Corresponding Source Code",
+                description: "When distributing object code or executable versions covered by GPL-3.0, you must provide recipients with the complete corresponding source code in the manner specified by the license or make it available by another method the license permits."
             )
 
             licensePoint(
-                title: "保留许可与版权声明",
-                description: "再分发时须按许可证要求保留适用的版权、许可及免责声明，并向接收者提供 GPL-3.0 许可证副本。分发修改版本时，还须按要求明确标注修改内容及相关日期。"
+                title: "Preserving License and Copyright Notices",
+                description: "When redistributing the software, you must retain applicable copyright notices, license notices, and disclaimers as required by the license and provide recipients with a copy of GPL-3.0. When distributing modified versions, you must also clearly identify the changes and relevant dates as required."
             )
 
             licensePoint(
-                title: "相同许可与权利保障",
-                description: "分发基于本项目形成且受 GPL-3.0 约束的修改作品时，须依照 GPL-3.0 的要求许可整个受约束作品，不得对接收者行使许可证所授予的权利施加额外限制。"
+                title: "Same License and Protection of Rights",
+                description: "When distributing a modified work based on this project and covered by GPL-3.0, you must license the entire covered work under GPL-3.0 as required. You may not impose additional restrictions on recipients' exercise of the rights granted by the license."
             )
 
             licensePoint(
-                title: "安装信息",
-                description: "在许可证规定的特定用户产品分发情形下，还须提供安装和运行修改版本所必需的安装信息。"
+                title: "Installation Information",
+                description: "In certain cases involving the distribution of User Products, as specified by the license, you must also provide the installation information needed to install and run modified versions."
             )
 
             licensePoint(
-                title: "无担保声明",
-                description: "在适用法律允许的范围内，本软件按现状提供，不提供任何明示或默示的担保，包括但不限于适销性及特定用途适用性的担保。责任限制以许可证及适用法律为准。"
+                title: "Disclaimer of Warranty",
+                description: "To the extent permitted by applicable law, this software is provided as is, without any express or implied warranties, including but not limited to warranties of merchantability and fitness for a particular purpose. Limitations of liability are governed by the license and applicable law."
             )
         }
     }
 
     private var licenseNoticeSection: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.sm12) {
-            Text("完整许可条款")
+            Text("Full License Terms")
                 .font(.headline)
                 .foregroundStyle(Tokens.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
             paragraph(
-                "本页面仅用于介绍开源许可及相关致谢，不构成法律意见，也不替代完整的许可证文本。准确、完整且具有约束力的许可条款以项目仓库中的 LICENSE 文件为准。"
+                "This page provides an overview of the open source license and related acknowledgments. It does not constitute legal advice or replace the full license text. For the definitive, complete, and binding license terms, see the LICENSE file in the project repository."
             )
 
             if let url = URL(
@@ -190,7 +190,7 @@ struct LicensesView: View {
             ) {
                 Link(destination: url) {
                     HStack(spacing: Tokens.Spacing.xs8) {
-                        Text("查看 GNU GPL-3.0 官方全文")
+                        Text("View the Full Official GNU GPL-3.0 License")
 
                         Image(systemName: "arrow.up.right")
                             .font(.caption)

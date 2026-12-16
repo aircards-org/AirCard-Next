@@ -70,7 +70,7 @@
                 try {
                     handler(data);
                 } catch (error) {
-                    console.error("[AirCard] 事件处理失败:", event, error);
+                    console.error("[AirCard] Event handling failed:", event, error);
                 }
             });
         }

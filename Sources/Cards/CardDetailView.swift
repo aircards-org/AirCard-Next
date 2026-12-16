@@ -51,7 +51,7 @@ struct CardDetailView: View {
 
                     VStack(spacing: Tokens.Spacing.sm12) {
                         PrimaryButton(
-                            "更换卡面",
+                            "Change Card Face",
                             systemImage: "photo.on.rectangle",
                             isLoading: isLoadingPhoto,
                             isDisabled: !hasAccess || isLoadingPhoto
@@ -59,23 +59,23 @@ struct CardDetailView: View {
                             showSourceDialog = true
                         }
                         .confirmationDialog(
-                            "选择卡面来源",
+                            "Choose Card Face Source",
                             isPresented: $showSourceDialog,
                             titleVisibility: .visible
                         ) {
-                            Button("已购卡面") {
+                            Button("Purchased") {
                                 openPurchasedFaces()
                             }
 
-                            Button("相册") {
+                            Button("Photos") {
                                 showPhotoPicker = true
                             }
 
-                            Button("取消", role: .cancel) {}
+                            Button("Cancel", role: .cancel) {}
                         }
 
                         SecondaryButton(
-                            "备份与还原",
+                            "Backup and Restore",
                             systemImage: "clock.arrow.circlepath",
                             isDisabled: !hasAccess || isLoadingPhoto
                         ) {
@@ -84,7 +84,7 @@ struct CardDetailView: View {
 
                         if !hasAccess {
                             Label(
-                                "当前签名环境无法访问钱包数据，需 TrollStore 或后续版本。",
+                                "The current signing method doesn't allow access to Wallet data. TrollStore or a later version is required.",
                                 systemImage: "info.circle"
                             )
                             .font(.footnote)
@@ -101,7 +101,7 @@ struct CardDetailView: View {
             }
         }
         .background(Tokens.bgPrimary.ignoresSafeArea())
-        .navigationTitle("卡片详情")
+        .navigationTitle("Card Details")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showBackups) {
             BackupListView(card: card)
@@ -141,13 +141,13 @@ struct CardDetailView: View {
             refreshCard()
         }
         .alert(
-            "无法读取图片",
+            "Unable to Load Image",
             isPresented: Binding(
                 get: { photoError != nil },
                 set: { if !$0 { photoError = nil } }
             )
         ) {
-            Button("好", role: .cancel) {
+            Button("OK", role: .cancel) {
                 photoError = nil
             }
         } message: {
@@ -195,7 +195,7 @@ struct CardDetailView: View {
             try Task.checkCancellation()
 
             guard let data, let image = UIImage(data: data) else {
-                photoError = "无法解析所选图片，请选择其他图片重试。"
+                photoError = "The selected image couldn't be read. Choose another image and try again."
                 selectedPhoto = nil
                 return
             }

@@ -43,7 +43,7 @@ struct CheckoutSheet: View {
                 .padding(.horizontal, 72)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(
-                    isSecure ? "安全连接，\(host)" : "非安全连接，\(host)"
+                    isSecure ? "Secure connection, \(host)" : "Insecure connection, \(host)"
                 )
 
                 HStack {
@@ -54,7 +54,7 @@ struct CheckoutSheet: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("关闭")
+                    .accessibilityLabel("Close")
 
                     Spacer()
                 }

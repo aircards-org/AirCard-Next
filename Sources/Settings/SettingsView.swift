@@ -4,7 +4,7 @@ import WebKit
 struct SettingsView: View {
     @EnvironmentObject private var session: SessionStore
 
-    // 由 AirCardNextApp 读取该键，并在应用根视图应用 preferredColorScheme。
+    // AirCardNextApp reads this key and applies preferredColorScheme to the app's root view.
     @AppStorage("appearance") private var appearance = "system"
 
     @State private var cacheSize: Int64?
@@ -24,31 +24,31 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .signOut:
-                return "退出登录"
+                return "Sign Out"
             case .clearDownloads:
-                return "清除下载缓存"
+                return "Clear Download Cache"
             case .clearWebsiteData:
-                return "清除网页数据"
+                return "Clear Website Data"
             }
         }
 
         var message: String {
             switch self {
             case .signOut:
-                return "将清除本机的登录信息及 AirCard 网站数据，已购买的内容不会受到影响。"
+                return "This will clear your sign-in information and AirCard website data from this device. Your purchases won't be affected."
             case .clearDownloads:
-                return "将删除已下载的交付文件缓存。需要使用时可重新下载。"
+                return "This will delete cached copies of downloaded files. You can download them again when needed."
             case .clearWebsiteData:
-                return "将清除应用内网页的 Cookie、缓存及本地存储。这可能会导致你退出登录。"
+                return "This will clear cookies, cached files, and local storage for websites in the app. You may be signed out."
             }
         }
 
         var confirmationTitle: String {
             switch self {
             case .signOut:
-                return "退出登录"
+                return "Sign Out"
             case .clearDownloads, .clearWebsiteData:
-                return "清除"
+                return "Clear"
             }
         }
     }
@@ -71,7 +71,7 @@ struct SettingsView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Tokens.bgSecondary)
-            .navigationTitle("设置")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 refreshCacheSize()
@@ -97,7 +97,7 @@ struct SettingsView: View {
                     perform(operation)
                 }
 
-                Button("取消", role: .cancel) {}
+                Button("Cancel", role: .cancel) {}
             } message: { operation in
                 Text(operation.message)
             }
@@ -105,18 +105,18 @@ struct SettingsView: View {
                 Alert(
                     title: Text(feedback.title),
                     message: Text(feedback.message),
-                    dismissButton: .default(Text("知道了"))
+                    dismissButton: .default(Text("Got It"))
                 )
             }
         }
     }
 
     private var appearanceSection: some View {
-        Section("外观") {
-            Picker("显示模式", selection: $appearance) {
-                Text("跟随系统").tag("system")
-                Text("浅色").tag("light")
-                Text("深色").tag("dark")
+        Section("Appearance") {
+            Picker("Display Mode", selection: $appearance) {
+                Text("System").tag("system")
+                Text("Light").tag("light")
+                Text("Dark").tag("dark")
             }
             .pickerStyle(.menu)
             .tint(Tokens.interactive)
@@ -126,9 +126,9 @@ struct SettingsView: View {
     }
 
     private var accountSection: some View {
-        Section("账户") {
+        Section("Account") {
             HStack {
-                Text("登录状态")
+                Text("Sign-In Status")
                     .foregroundStyle(Tokens.textPrimary)
 
                 Spacer()
@@ -136,7 +136,7 @@ struct SettingsView: View {
                 if activeOperation == .signOut {
                     ProgressView()
                         .controlSize(.small)
-                        .accessibilityLabel("正在退出登录")
+                        .accessibilityLabel("Signing out")
                 } else {
                     Text(signInStatus)
                         .foregroundStyle(Tokens.textSecondary)
@@ -147,7 +147,7 @@ struct SettingsView: View {
                 Button(role: .destructive) {
                     pendingOperation = .signOut
                 } label: {
-                    Text("退出登录")
+                    Text("Sign Out")
                         .foregroundStyle(Tokens.destructive)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -164,7 +164,7 @@ struct SettingsView: View {
                 pendingOperation = .clearDownloads
             } label: {
                 HStack {
-                    Text("清除下载缓存")
+                    Text("Clear Download Cache")
                         .foregroundStyle(Tokens.textPrimary)
 
                     Spacer()
@@ -172,7 +172,7 @@ struct SettingsView: View {
                     if activeOperation == .clearDownloads {
                         ProgressView()
                             .controlSize(.small)
-                            .accessibilityLabel("正在清除下载缓存")
+                            .accessibilityLabel("Clearing download cache")
                     } else {
                         Text(cacheSizeText)
                             .font(.subheadline)
@@ -187,7 +187,7 @@ struct SettingsView: View {
                 pendingOperation = .clearWebsiteData
             } label: {
                 HStack {
-                    Text("清除网页数据")
+                    Text("Clear Website Data")
                         .foregroundStyle(Tokens.textPrimary)
 
                     Spacer()
@@ -195,26 +195,26 @@ struct SettingsView: View {
                     if activeOperation == .clearWebsiteData {
                         ProgressView()
                             .controlSize(.small)
-                            .accessibilityLabel("正在清除网页数据")
+                            .accessibilityLabel("Clearing website data")
                     }
                 }
                 .contentShape(Rectangle())
             }
             .disabled(activeOperation != nil)
         } header: {
-            Text("存储")
+            Text("Storage")
         } footer: {
-            Text("清除下载缓存不会删除购买记录。清除网页数据可能需要重新登录。")
+            Text("Clearing the download cache won't delete your purchase history. You may need to sign in again after clearing website data.")
         }
         .listRowBackground(Tokens.bgElevated)
     }
 
     private var diagnosticsSection: some View {
-        Section("诊断") {
+        Section("Diagnostics") {
             NavigationLink {
                 LogView()
             } label: {
-                Text("运行日志")
+                Text("Logs")
                     .foregroundStyle(Tokens.textPrimary)
             }
         }
@@ -224,7 +224,7 @@ struct SettingsView: View {
     private var aboutSection: some View {
         Section {
             HStack {
-                Text("版本")
+                Text("Version")
                     .foregroundStyle(Tokens.textPrimary)
 
                 Spacer()
@@ -236,22 +236,22 @@ struct SettingsView: View {
             NavigationLink {
                 LicensesView()
             } label: {
-                Text("开源许可")
+                Text("Open Source Licenses")
                     .foregroundStyle(Tokens.textPrimary)
             }
 
             VStack(alignment: .leading, spacing: Tokens.Spacing.xs8) {
-                Text("免责声明")
+                Text("Disclaimer")
                     .foregroundStyle(Tokens.textPrimary)
 
-                Text("本应用为独立开源项目，与 Apple Inc. 无关联，亦未获得其认可或授权。部分功能可能受设备型号及系统版本限制。使用前请备份重要数据，并自行评估相关风险。开发者不对因使用本应用而产生的数据丢失、设备异常等后果承担法律允许范围以外的责任。")
+                Text("This app is an independent open source project and is not affiliated with, endorsed by, or authorized by Apple Inc. Some features may be limited by your device model or system version. Back up important data and assess the risks before using this app. To the extent permitted by law, the developer is not liable for data loss, device malfunctions, or other consequences of using this app.")
                     .font(.footnote)
                     .foregroundStyle(Tokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, Tokens.Spacing.xxs4)
         } header: {
-            Text("关于")
+            Text("About")
         } footer: {
             Text("AirCard Next")
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -263,11 +263,11 @@ struct SettingsView: View {
     private var signInStatus: String {
         switch session.isSignedIn {
         case .some(true):
-            return "已登录"
+            return "Signed In"
         case .some(false):
-            return "未登录"
+            return "Not Signed In"
         case .none:
-            return "正在检查…"
+            return "Checking…"
         }
     }
 
@@ -280,11 +280,11 @@ struct SettingsView: View {
 
     private var cacheSizeText: String {
         if cacheSizeUnavailable {
-            return "无法获取"
+            return "Unavailable"
         }
 
         guard let cacheSize else {
-            return "正在计算…"
+            return "Calculating…"
         }
 
         if cacheSize == 0 {
@@ -317,13 +317,13 @@ struct SettingsView: View {
 
                 if session.isSignedIn == true {
                     feedback = Feedback(
-                        title: "退出登录未完成",
-                        message: "登录状态仍然有效，请稍后重试。"
+                        title: "Couldn't Sign Out",
+                        message: "You're still signed in. Please try again later."
                     )
                 } else {
                     feedback = Feedback(
-                        title: "已退出登录",
-                        message: "本机的登录信息已清除。"
+                        title: "Signed Out",
+                        message: "Your sign-in information has been cleared from this device."
                     )
                 }
 
@@ -340,14 +340,14 @@ struct SettingsView: View {
                     cacheSizeUnavailable = false
 
                     feedback = Feedback(
-                        title: "清除完成",
-                        message: "下载缓存已清除。"
+                        title: "Cache Cleared",
+                        message: "The download cache has been cleared."
                     )
                 } catch {
                     refreshCacheSize()
 
                     feedback = Feedback(
-                        title: "清除失败",
+                        title: "Couldn't Clear Cache",
                         message: error.localizedDescription
                     )
                 }
@@ -358,8 +358,8 @@ struct SettingsView: View {
                 await session.refresh()
 
                 feedback = Feedback(
-                    title: "清除完成",
-                    message: "应用内网页数据已清除。"
+                    title: "Website Data Cleared",
+                    message: "Website data has been cleared from the app."
                 )
             }
         }

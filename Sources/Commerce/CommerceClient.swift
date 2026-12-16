@@ -12,15 +12,15 @@ enum CommerceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unauthenticated:
-            return "登录状态已失效，请重新登录。"
+            return "Your session has expired. Please sign in again."
         case .notPurchased:
-            return "尚未购买该卡片，或当前账号没有下载权限。"
+            return "You haven't purchased this card face, or your account doesn't have permission to download it."
         case .downloadFailed(let message):
-            return "下载失败：\(message)"
+            return "Download failed: \(message)"
         case .invalidImage:
-            return "图片文件无效或已损坏，请重新下载。"
+            return "The image file is invalid or corrupted. Please download it again."
         case .network(let message):
-            return "网络请求失败：\(message)"
+            return "Network request failed: \(message)"
         }
     }
 }
@@ -39,7 +39,7 @@ final class CommerceClient {
     @MainActor
     private init() {
         guard let url = URL(string: Self.origin) else {
-            preconditionFailure("网站地址无效")
+            preconditionFailure("Invalid website URL")
         }
 
         baseURL = url
@@ -89,7 +89,7 @@ final class CommerceClient {
             let (data, response) = try await session.data(for: request)
 
             guard let httpResponse = response as? HTTPURLResponse else {
-                throw CommerceError.network("服务器响应无效。")
+                throw CommerceError.network("Invalid server response.")
             }
 
             switch httpResponse.statusCode {
@@ -99,7 +99,7 @@ final class CommerceClient {
                 throw CommerceError.unauthenticated
             default:
                 throw CommerceError.network(
-                    "服务器返回 HTTP \(httpResponse.statusCode)。"
+                    "The server returned HTTP \(httpResponse.statusCode)."
                 )
             }
 
@@ -111,7 +111,7 @@ final class CommerceClient {
 
                 return response.purchases
             } catch {
-                throw CommerceError.network("无法解析购买记录。")
+                throw CommerceError.network("Unable to read your purchase history.")
             }
         } catch {
             throw Self.normalizedError(error)
@@ -132,7 +132,7 @@ final class CommerceClient {
                   identifier != "..",
                   !identifier.contains("/"),
                   !identifier.contains("\\") else {
-                throw CommerceError.downloadFailed("商品编号无效。")
+                throw CommerceError.downloadFailed("Invalid product ID.")
             }
 
             let url = baseURL
@@ -166,7 +166,7 @@ final class CommerceClient {
 
         guard let httpResponse = response as? HTTPURLResponse else {
             bytes.task.cancel()
-            throw CommerceError.downloadFailed("服务器响应无效。")
+            throw CommerceError.downloadFailed("Invalid server response.")
         }
 
         switch httpResponse.statusCode {
@@ -180,11 +180,11 @@ final class CommerceClient {
             throw CommerceError.notPurchased
         case 404:
             bytes.task.cancel()
-            throw CommerceError.downloadFailed("未找到交付文件。")
+            throw CommerceError.downloadFailed("The file wasn't found.")
         default:
             bytes.task.cancel()
             throw CommerceError.downloadFailed(
-                "服务器返回 HTTP \(httpResponse.statusCode)。"
+                "The server returned HTTP \(httpResponse.statusCode)."
             )
         }
 
@@ -195,21 +195,21 @@ final class CommerceClient {
         if isJSON {
             guard allowsJSON else {
                 bytes.task.cancel()
-                throw CommerceError.downloadFailed("下载地址返回了无效内容。")
+                throw CommerceError.downloadFailed("The download URL returned invalid content.")
             }
 
             let data = try await readData(
                 from: bytes,
                 response: httpResponse,
                 maximumBytes: Self.maximumJSONBytes,
-                sizeError: "下载信息超过大小限制。"
+                sizeError: "The download information exceeds the size limit."
             )
 
             guard let payload = try? JSONDecoder().decode(
                 DeliveryURLResponse.self,
                 from: data
             ) else {
-                throw CommerceError.downloadFailed("无法解析下载地址。")
+                throw CommerceError.downloadFailed("Unable to read the download URL.")
             }
 
             let rawURL = payload.url.trimmingCharacters(
@@ -225,7 +225,7 @@ final class CommerceClient {
                   deliveryURL.host != nil,
                   deliveryURL.user == nil,
                   deliveryURL.password == nil else {
-                throw CommerceError.downloadFailed("下载地址无效。")
+                throw CommerceError.downloadFailed("Invalid download URL.")
             }
 
             try Task.checkCancellation()
@@ -241,14 +241,14 @@ final class CommerceClient {
                 || mimeType == "binary/octet-stream"
                 || mimeType.isEmpty else {
             bytes.task.cancel()
-            throw CommerceError.downloadFailed("服务器未返回图片文件。")
+            throw CommerceError.downloadFailed("The server didn't return an image file.")
         }
 
         let data = try await readData(
             from: bytes,
             response: httpResponse,
             maximumBytes: Self.maximumImageBytes,
-            sizeError: "图片大小超过 25 MB。"
+            sizeError: "The image exceeds 25 MB."
         )
 
         try Task.checkCancellation()
@@ -356,19 +356,19 @@ final class CommerceClient {
             case .cancelled:
                 return CancellationError()
             case .notConnectedToInternet:
-                return CommerceError.network("当前没有网络连接。")
+                return CommerceError.network("You're not connected to the internet.")
             case .timedOut:
-                return CommerceError.network("请求超时，请稍后重试。")
+                return CommerceError.network("The request timed out. Please try again later.")
             case .networkConnectionLost:
-                return CommerceError.network("网络连接已中断，请重试。")
+                return CommerceError.network("The network connection was lost. Please try again.")
             case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
-                return CommerceError.network("无法连接到服务器。")
+                return CommerceError.network("Unable to connect to the server.")
             case .secureConnectionFailed,
                  .serverCertificateHasBadDate,
                  .serverCertificateUntrusted,
                  .serverCertificateHasUnknownRoot,
                  .serverCertificateNotYetValid:
-                return CommerceError.network("无法建立安全连接。")
+                return CommerceError.network("Unable to establish a secure connection.")
             default:
                 return CommerceError.network(urlError.localizedDescription)
             }

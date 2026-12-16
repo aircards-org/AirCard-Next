@@ -17,13 +17,13 @@ enum WebViewFactory {
             withExtension: "js",
             subdirectory: "Resources"
         ) else {
-            preconditionFailure("未找到 bridge.js 资源")
+            preconditionFailure("bridge.js resource not found")
         }
 
         do {
             return try String(contentsOf: url, encoding: .utf8)
         } catch {
-            preconditionFailure("读取 bridge.js 失败：\(error.localizedDescription)")
+            preconditionFailure("Failed to read bridge.js: \(error.localizedDescription)")
         }
     }()
 

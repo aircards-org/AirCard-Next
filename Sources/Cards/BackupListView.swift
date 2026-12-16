@@ -21,7 +21,7 @@ struct BackupListView: View {
         VStack(spacing: Tokens.Spacing.sm12) {
             if showRestoreSuccess {
                 Banner(
-                    "卡面已还原。",
+                    "Card face restored.",
                     kind: .success,
                     actionTitle: nil,
                     action: nil,
@@ -35,9 +35,9 @@ struct BackupListView: View {
 
             if !hasAccess {
                 ErrorStateView(
-                    title: "无法访问钱包",
-                    message: "当前签名环境无法访问钱包数据，需 TrollStore 或后续版本。",
-                    retryTitle: "重新扫描",
+                    title: "Can't Access Wallet",
+                    message: "The current signing method doesn't allow access to Wallet data. TrollStore or a later version is required.",
+                    retryTitle: "Scan Again",
                     retry: reloadBackups
                 )
                 .padding(.horizontal, Tokens.Spacing.pageHorizontal20)
@@ -45,9 +45,9 @@ struct BackupListView: View {
             } else if backups.isEmpty {
                 EmptyStateView(
                     systemImage: "clock.arrow.circlepath",
-                    title: "暂无备份",
-                    message: "更换卡面时会自动备份当前卡面，以便日后还原。",
-                    actionTitle: "重新加载",
+                    title: "No Backups Yet",
+                    message: "When you change a card face, the current one is automatically backed up so you can restore it later.",
+                    actionTitle: "Reload",
                     action: reloadBackups
                 )
                 .padding(.horizontal, Tokens.Spacing.pageHorizontal20)
@@ -57,35 +57,35 @@ struct BackupListView: View {
             }
         }
         .background(Tokens.bgPrimary.ignoresSafeArea())
-        .navigationTitle("备份与还原")
+        .navigationTitle("Backup and Restore")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             reloadBackups()
         }
         .confirmationDialog(
-            "还原此卡面",
+            "Restore This Card Face",
             isPresented: $showRestoreDialog,
             titleVisibility: .visible,
             presenting: selectedBackup
         ) { backup in
-            Button("还原此卡面", role: .destructive) {
+            Button("Restore This Card Face", role: .destructive) {
                 restore(backup)
             }
 
-            Button("取消", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 selectedBackup = nil
             }
         } message: { backup in
-            Text("将使用 \(formattedDate(backup.createdAt)) 的备份替换当前卡面。")
+            Text("The backup from \(formattedDate(backup.createdAt)) will replace the current card face.")
         }
         .alert(
-            "操作失败",
+            "Operation Failed",
             isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )
         ) {
-            Button("好", role: .cancel) {
+            Button("OK", role: .cancel) {
                 errorMessage = nil
             }
         } message: {
@@ -110,7 +110,7 @@ struct BackupListView: View {
                         Button(role: .destructive) {
                             delete(backup)
                         } label: {
-                            Label("删除", systemImage: "trash")
+                            Label("Delete", systemImage: "trash")
                         }
                     }
                 }
@@ -134,12 +134,12 @@ struct BackupListView: View {
                     .lineLimit(2)
 
                 HStack(spacing: Tokens.Spacing.xs8) {
-                    Text(backup.sourceProductID != nil ? "已购卡面" : "原始")
+                    Text(backup.sourceProductID != nil ? "Purchased" : "Original")
                         .font(.footnote)
                         .foregroundStyle(Tokens.textSecondary)
 
                     if backup.isOriginal {
-                        Label("不可删除", systemImage: "lock.fill")
+                        Label("Can't Be Deleted", systemImage: "lock.fill")
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(Tokens.textSecondary)
                             .padding(.horizontal, Tokens.Spacing.xs8)
@@ -161,7 +161,7 @@ struct BackupListView: View {
         .padding(.vertical, Tokens.Spacing.xs8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint("轻点还原此卡面")
+        .accessibilityHint("Tap to restore this card face")
     }
 
     private func formattedDate(_ date: Date) -> String {

@@ -15,7 +15,7 @@ struct ApplyLocalFlowView: View {
     var body: some View {
         CardApplyWorkflow(
             productID: nil,
-            title: "本地卡面",
+            title: "Local Card Face",
             initialImage: image,
             initialCard: card,
             onClose: { dismiss() }

@@ -14,11 +14,11 @@ final class CookieSync: NSObject, WKHTTPCookieStoreObserver {
     private var generation: UInt64 = 0
 
     private override init() {
-        // ephemeral 配置提供独立的内存 Cookie 存储，不使用系统共享存储。
+        // The ephemeral configuration provides isolated in-memory Cookie storage instead of shared system storage.
         let configuration = URLSessionConfiguration.ephemeral
 
         guard let cookieStorage = configuration.httpCookieStorage else {
-            preconditionFailure("无法创建独立的 Cookie 存储")
+            preconditionFailure("Unable to create isolated Cookie storage")
         }
 
         storageConfiguration = configuration

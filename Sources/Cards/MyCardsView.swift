@@ -18,8 +18,8 @@ struct MyCardsView: View {
     @State private var showPurchaseHint = false
 
     private enum Segment: String, CaseIterable, Identifiable {
-        case wallet = "钱包卡"
-        case purchased = "已购卡面"
+        case wallet = "Wallet Cards"
+        case purchased = "Purchased"
 
         var id: String { rawValue }
     }
@@ -32,7 +32,7 @@ struct MyCardsView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: Tokens.Spacing.md16) {
-                Picker("卡面类型", selection: $selectedSegment) {
+                Picker("Card Face Type", selection: $selectedSegment) {
                     ForEach(Segment.allCases) { segment in
                         Text(segment.rawValue).tag(segment)
                     }
@@ -49,7 +49,7 @@ struct MyCardsView: View {
             }
             .padding(.top, Tokens.Spacing.xs8)
             .background(Tokens.bgPrimary.ignoresSafeArea())
-            .navigationTitle("我的卡面")
+            .navigationTitle("My Cards")
             .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 scanCards()
@@ -83,26 +83,26 @@ struct MyCardsView: View {
                         .padding(.top, Tokens.Spacing.xxl32)
                 } else if !hasAccess {
                     ErrorStateView(
-                        title: "无法访问钱包",
-                        message: "当前签名环境无法访问钱包数据，需 TrollStore 或后续版本。",
-                        retryTitle: "重新扫描",
+                        title: "Can't Access Wallet",
+                        message: "The current signing method doesn't allow access to Wallet data. TrollStore or a later version of the app is required.",
+                        retryTitle: "Scan Again",
                         retry: scanCards
                     )
                     .padding(.top, Tokens.Spacing.xxl32)
                 } else if let loadError {
                     ErrorStateView(
-                        title: "扫描钱包失败",
+                        title: "Wallet Scan Failed",
                         message: loadError,
-                        retryTitle: "重新扫描",
+                        retryTitle: "Scan Again",
                         retry: scanCards
                     )
                     .padding(.top, Tokens.Spacing.xxl32)
                 } else if cards.isEmpty {
                     EmptyStateView(
                         systemImage: "wallet.pass",
-                        title: "暂无钱包卡",
-                        message: "请先在 Apple 钱包中添加卡片，然后重新扫描。",
-                        actionTitle: "重新扫描",
+                        title: "No Wallet Cards",
+                        message: "Add a card to Apple Wallet, then scan again.",
+                        actionTitle: "Scan Again",
                         action: scanCards
                     )
                     .padding(.top, Tokens.Spacing.xxl32)
@@ -169,7 +169,7 @@ struct MyCardsView: View {
             VStack(spacing: Tokens.Spacing.md16) {
                 if showPurchaseHint {
                     Banner(
-                        "请选择一张已购卡面，继续更换钱包卡面。",
+                        "Select a purchased card face to change your card face in Wallet.",
                         kind: .info,
                         actionTitle: nil,
                         action: nil,
@@ -186,18 +186,18 @@ struct MyCardsView: View {
                 } else if session.isSignedIn != true {
                     EmptyStateView(
                         systemImage: "person.crop.circle",
-                        title: "登录后查看已购卡面",
-                        message: "前往商城登录，即可查看和使用已购买的卡面。",
-                        actionTitle: "前往商城",
+                        title: "Sign In to View Purchased Card Faces",
+                        message: "Sign in to the Store to view and use your purchased card faces.",
+                        actionTitle: "Go to Store",
                         action: openStore
                     )
                     .padding(.top, Tokens.Spacing.xxl32)
                 } else if session.purchases.isEmpty {
                     EmptyStateView(
                         systemImage: "bag",
-                        title: "暂无已购卡面",
-                        message: "在商城购买卡面后，即可在这里查看和使用。",
-                        actionTitle: "逛逛商城",
+                        title: "No Purchased Card Faces",
+                        message: "You can view and use card faces here after you buy them in the Store.",
+                        actionTitle: "Browse Store",
                         action: openStore
                     )
                     .padding(.top, Tokens.Spacing.xxl32)

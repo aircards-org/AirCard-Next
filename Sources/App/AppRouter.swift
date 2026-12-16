@@ -40,7 +40,7 @@ final class AppRouter: ObservableObject {
 
         applyRequest = ApplyRequest(
             productId: normalizedProductId,
-            title: normalizedTitle.isEmpty ? "应用卡面" : normalizedTitle
+            title: normalizedTitle.isEmpty ? "Apply Card Face" : normalizedTitle
         )
     }
 
@@ -102,7 +102,7 @@ final class AppRouter: ObservableObject {
         }
 
         let title = items.first(where: { $0.name == "title" })?.value
-            ?? "应用卡面"
+            ?? "Apply Card Face"
 
         openApply(
             productId: productId,

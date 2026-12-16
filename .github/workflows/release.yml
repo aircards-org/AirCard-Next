@@ -178,21 +178,21 @@ jobs:
           cat > "$OUTPUT_DIR/release-notes.md" <<EOF
           ## AirCard Next ${TAG_NAME}
 
-          AirCard Next iOS 客户端发布版本，支持 iOS 16 及以上系统。
+          AirCard Next iOS client release. Requires iOS 16 or later.
 
-          ### 下载说明
+          ### Downloads
 
-          - \`${IPA_NAME}\`：Release 模式构建的未签名 IPA，安装前需自行签名。
-          - \`${SOURCE_NAME}\`：与本次发布版本对应的源码归档。
-          - \`sha256sums.txt\`：IPA 和源码包的 SHA-256 校验值。
+          - \`${IPA_NAME}\`: unsigned IPA built in Release configuration; sign it yourself before installing.
+          - \`${SOURCE_NAME}\`: source archive corresponding to this release.
+          - \`sha256sums.txt\`: SHA-256 checksums for the IPA and source archive.
 
-          ### GPL 开源说明
+          ### GPL open source notice
 
-          本项目遵循 GPL 许可证发布。本次发布所对应的源代码随发布附件一并提供，包含仓库中的工程配置及构建脚本。
+          This project is released under the GPL. The corresponding source code is provided with this release, including project configuration and build scripts.
 
-          你可以依据 GPL 许可证的条款获取、修改和再分发源代码。具体许可条款请参阅源码包中的许可证文件。
+          You may obtain, modify and redistribute the source code under the terms of the GPL. See the license file in the source archive for details.
 
-          对应源码版本：[${TAG_NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${TAG_NAME})
+          Source version: [${TAG_NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${TAG_NAME})
           EOF
 
       - name: Publish GitHub Release

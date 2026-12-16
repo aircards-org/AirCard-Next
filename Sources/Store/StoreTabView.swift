@@ -36,13 +36,13 @@ struct StoreTabView: View {
                         .ignoresSafeArea(edges: .bottom)
 
                     ErrorStateView(
-                        title: "商城加载失败",
+                        title: "Unable to Load Store",
                         message: error,
-                        retryTitle: "重试",
+                        retryTitle: "Retry",
                         onRetry: {
                             model.retry()
                         },
-                        secondaryTitle: "前往我的卡面",
+                        secondaryTitle: "Go to My Cards",
                         onSecondary: {
                             openMyCards()
                         }
@@ -56,7 +56,7 @@ struct StoreTabView: View {
                         message: message,
                         actionTitle: model.bannerPurchase == nil
                             ? nil
-                            : "立即应用",
+                            : "Apply Now",
                         action: model.bannerPurchase.map { purchase in
                             {
                                 model.dismissBanner()
@@ -87,7 +87,7 @@ struct StoreTabView: View {
                             ProgressView()
                                 .tint(Tokens.interactive)
 
-                            Text("正在获取卡面…")
+                            Text("Getting card face…")
                                 .font(.subheadline)
                                 .foregroundStyle(Tokens.textPrimary)
                         }
@@ -137,12 +137,12 @@ struct StoreTabView: View {
             }
         }
         .confirmationDialog(
-            "获取卡面",
+            "Get Card Face",
             isPresented: downloadPresented,
             titleVisibility: .visible,
             presenting: model.pendingDownload
         ) { download in
-            Button("应用到钱包") {
+            Button("Apply to Wallet") {
                 model.pendingDownload = nil
                 router.openApply(
                     productId: download.productId,
@@ -150,17 +150,17 @@ struct StoreTabView: View {
                 )
             }
 
-            Button("存入相册") {
+            Button("Save to Photos") {
                 model.pendingDownload = nil
                 model.prepareDelivery(download, action: .save)
             }
 
-            Button("分享") {
+            Button("Share") {
                 model.pendingDownload = nil
                 model.prepareDelivery(download, action: .share)
             }
 
-            Button("取消", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 model.pendingDownload = nil
             }
         } message: { download in
@@ -184,7 +184,7 @@ struct StoreTabView: View {
                     : Tokens.textTertiary
             )
             .disabled(!model.canGoBack)
-            .accessibilityLabel("后退")
+            .accessibilityLabel("Back")
 
             Text(model.title)
                 .font(.headline)
@@ -194,7 +194,7 @@ struct StoreTabView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if let purchase = model.currentPurchase {
-                Button("应用") {
+                Button("Apply") {
                     Haptics.light()
                     router.openApply(
                         productId: purchase.productId,
@@ -212,20 +212,20 @@ struct StoreTabView: View {
                         style: .continuous
                     )
                 )
-                .accessibilityLabel("应用\(purchase.title)")
+                .accessibilityLabel("Apply \(purchase.title)")
             }
 
             Menu {
                 Button {
                     model.reload()
                 } label: {
-                    Label("刷新", systemImage: "arrow.clockwise")
+                    Label("Refresh", systemImage: "arrow.clockwise")
                 }
 
                 Button {
                     model.goForward()
                 } label: {
-                    Label("前进", systemImage: "chevron.right")
+                    Label("Forward", systemImage: "chevron.right")
                 }
                 .disabled(!model.canGoForward)
 
@@ -234,14 +234,14 @@ struct StoreTabView: View {
                 Button {
                     model.openInSafari()
                 } label: {
-                    Label("在 Safari 中打开", systemImage: "safari")
+                    Label("Open in Safari", systemImage: "safari")
                 }
                 .disabled(model.currentURL == nil)
 
                 Button {
                     model.copyLink()
                 } label: {
-                    Label("复制链接", systemImage: "doc.on.doc")
+                    Label("Copy Link", systemImage: "doc.on.doc")
                 }
                 .disabled(model.currentURL == nil)
 
@@ -250,7 +250,7 @@ struct StoreTabView: View {
                 Button {
                     model.goHome()
                 } label: {
-                    Label("回首页", systemImage: "house")
+                    Label("Home", systemImage: "house")
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -259,7 +259,7 @@ struct StoreTabView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("更多操作")
+            .accessibilityLabel("More Actions")
         }
         .padding(.horizontal, Tokens.space8)
         .frame(minHeight: 52)
@@ -433,7 +433,7 @@ final class StoreWebModel: NSObject, ObservableObject {
             title = try container.decodeIfPresent(
                 String.self,
                 forKey: .title
-            ) ?? "卡面"
+            ) ?? "Card Face"
 
             state = try container.decodeIfPresent(
                 String.self,
@@ -467,7 +467,7 @@ final class StoreWebModel: NSObject, ObservableObject {
 
     @Published private(set) var canGoBack = false
     @Published private(set) var canGoForward = false
-    @Published private(set) var title = "商城"
+    @Published private(set) var title = "Store"
     @Published private(set) var progress = 0.0
     @Published private(set) var isLoading = false
     @Published private(set) var loadError: String?
@@ -620,7 +620,7 @@ final class StoreWebModel: NSObject, ObservableObject {
 
         UIPasteboard.general.url = url
         Haptics.light()
-        showBanner("链接已复制")
+        showBanner("Link copied")
     }
 
     func dismissBanner() {
@@ -633,7 +633,7 @@ final class StoreWebModel: NSObject, ObservableObject {
     func finishCheckout(returnURL: URL) {
         guard NavigationPolicy.isStoreURL(returnURL) else {
             checkoutURL = nil
-            showBanner("支付回跳地址无效")
+            showBanner("Invalid payment return URL")
             return
         }
 
@@ -709,7 +709,7 @@ final class StoreWebModel: NSObject, ObservableObject {
                     if let purchase {
                         Haptics.success()
                         self.showBanner(
-                            "购买成功",
+                            "Purchase successful",
                             purchase: purchase,
                             autoDismiss: false
                         )
@@ -723,7 +723,7 @@ final class StoreWebModel: NSObject, ObservableObject {
             }
 
             if !didRefresh {
-                self.showBanner("暂时无法同步购买记录，请稍后刷新")
+                self.showBanner("Unable to sync purchases. Refresh again later.")
             }
         }
     }
@@ -766,7 +766,7 @@ final class StoreWebModel: NSObject, ObservableObject {
                     try Task.checkCancellation()
 
                     Haptics.success()
-                    self.showBanner("已存入相册")
+                    self.showBanner("Saved to Photos")
 
                 case .share:
                     let fileURL = try self.makeShareFile(
@@ -835,8 +835,8 @@ final class StoreWebModel: NSObject, ObservableObject {
 
                 Task { @MainActor [weak self] in
                     self?.title = value?.isEmpty == false
-                        ? (value ?? "商城")
-                        : "商城"
+                        ? (value ?? "Store")
+                        : "Store"
                 }
             },
 
@@ -1002,7 +1002,7 @@ final class StoreWebModel: NSObject, ObservableObject {
             $0.productId == productId
         }
 
-        let fallbackTitle = title == "商城" ? "卡面" : title
+        let fallbackTitle = title == "Store" ? "Card Face" : title
 
         pendingDownload = Download(
             productId: productId,
@@ -1076,18 +1076,18 @@ final class StoreWebModel: NSObject, ObservableObject {
 
         switch nsError.code {
         case NSURLErrorNotConnectedToInternet:
-            loadError = "当前网络不可用，请检查网络连接后重试。"
+            loadError = "You're offline. Check your internet connection and try again."
 
         case NSURLErrorTimedOut:
-            loadError = "连接超时，请稍后重试。"
+            loadError = "The connection timed out. Try again later."
 
         case NSURLErrorCannotFindHost,
              NSURLErrorCannotConnectToHost,
              NSURLErrorDNSLookupFailed:
-            loadError = "暂时无法连接商城，请稍后重试。"
+            loadError = "Unable to connect to the Store. Try again later."
 
         default:
-            loadError = "页面无法正常加载，请稍后重试。"
+            loadError = "Unable to load the page. Try again later."
         }
     }
 
@@ -1177,17 +1177,17 @@ final class StoreWebModel: NSObject, ObservableObject {
         if let urlError = error as? URLError {
             switch urlError.code {
             case .notConnectedToInternet:
-                return "当前网络不可用，请检查网络连接"
+                return "You're offline. Check your internet connection."
 
             case .timedOut:
-                return "请求超时，请稍后重试"
+                return "The request timed out. Try again later."
 
             default:
-                return "网络请求失败，请稍后重试"
+                return "The network request failed. Try again later."
             }
         }
 
-        return "操作失败，请稍后重试"
+        return "The operation failed. Try again later."
     }
 }
 
@@ -1253,7 +1253,7 @@ extension StoreWebModel: WKNavigationDelegate {
             decisionHandler(.cancel)
 
             failedURL = url
-            loadError = "商城服务暂时不可用，请稍后重试。"
+            loadError = "The Store is temporarily unavailable. Try again later."
             refreshControl.endRefreshing()
             return
         }
@@ -1262,7 +1262,7 @@ extension StoreWebModel: WKNavigationDelegate {
            !navigationResponse.canShowMIMEType {
             decisionHandler(.cancel)
             refreshControl.endRefreshing()
-            showBanner("暂不支持打开此文件")
+            showBanner("This file type isn't supported yet.")
             return
         }
 
@@ -1746,31 +1746,31 @@ private extension StoreWebModel {
         var errorDescription: String? {
             switch self {
             case .unauthorized:
-                return "登录状态已失效，请重新登录"
+                return "Your session has expired. Sign in again."
 
             case .forbidden:
-                return "暂无权限获取此卡面，请确认购买状态"
+                return "You don't have access to this card face. Check your purchase status."
 
             case .notFound:
-                return "未找到此卡面，请稍后重试"
+                return "Card face not found. Try again later."
 
             case .invalidProduct:
-                return "商品信息无效"
+                return "Invalid product information."
 
             case .invalidResponse:
-                return "服务器响应异常，请稍后重试"
+                return "The server returned an invalid response. Try again later."
 
             case .invalidDelivery:
-                return "无法获取卡面文件，请稍后重试"
+                return "Unable to download the card face. Try again later."
 
             case .invalidImage:
-                return "卡面图片格式无效"
+                return "The card face image format is invalid."
 
             case .photoPermissionDenied:
-                return "请在系统设置中允许 AirCard 添加照片"
+                return "Allow AirCard to add photos in Settings."
 
             case .photoPermissionUnavailable:
-                return "当前版本暂不支持存入相册"
+                return "This version doesn't support saving to Photos."
             }
         }
     }

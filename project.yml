@@ -56,8 +56,8 @@ targets:
             CFBundleTypeRole: Editor
             CFBundleURLSchemes:
               - aircard
-        NSPhotoLibraryAddUsageDescription: 用于将卡面图片保存到你的相册。
-        NSPhotoLibraryUsageDescription: 用于从相册选择图片作为自定义卡面。
+        NSPhotoLibraryAddUsageDescription: AirCard saves card face images to Photos.
+        NSPhotoLibraryUsageDescription: AirCard lets you choose images from Photos to use as custom card faces.
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

@@ -75,7 +75,7 @@ struct PrimaryButton: View {
         .opacity(isInactive ? 0.35 : 1)
         .disabled(isDisabled || isLoading)
         .accessibilityLabel(Text(title))
-        .accessibilityValue(Text(isLoading ? "处理中" : ""))
+        .accessibilityValue(Text(isLoading ? "Processing" : ""))
     }
 }
 
@@ -149,7 +149,7 @@ struct SecondaryButton: View {
         .opacity(isEnabled && !isDisabled ? 1 : 0.35)
         .disabled(isDisabled || isLoading)
         .accessibilityLabel(Text(title))
-        .accessibilityValue(Text(isLoading ? "处理中" : ""))
+        .accessibilityValue(Text(isLoading ? "Processing" : ""))
     }
 }
 
@@ -218,7 +218,7 @@ struct CardFaceView: View {
                 )
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(image == nil ? "暂无卡面" : "卡面"))
+        .accessibilityLabel(Text(image == nil ? "No Card Face" : "Card Face"))
         .accessibilityAddTraits(.isImage)
     }
 }
@@ -309,9 +309,9 @@ struct ErrorStateView: View {
     private let onSecondary: (() -> Void)?
 
     init(
-        title: String = "加载失败",
-        message: String = "请稍后再试。",
-        retryTitle: String = "重试",
+        title: String = "Unable to Load",
+        message: String = "Please try again later.",
+        retryTitle: String = "Retry",
         retry: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
         secondaryTitle: String? = nil,
@@ -500,7 +500,7 @@ struct Banner: View {
                 }
                 .buttonStyle(.plain)
                 .padding(-11)
-                .accessibilityLabel("关闭")
+                .accessibilityLabel("Close")
             }
         }
         .padding(Tokens.Spacing.md)

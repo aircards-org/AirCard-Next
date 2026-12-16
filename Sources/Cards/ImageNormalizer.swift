@@ -54,7 +54,7 @@ enum ImageNormalizer {
                 to: CGRect(origin: .zero, size: outputSize)
             )
 
-            // UIImage.draw 会应用原图的旋转和镜像方向。
+            // UIImage.draw applies the original image's rotation and mirroring.
             image.draw(in: drawRect)
         }
 

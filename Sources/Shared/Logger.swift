@@ -53,7 +53,7 @@ final class AppLogger: @unchecked Sendable {
 
         queue.async { [self] in
             guard let fileURL else {
-                logger.error("无法获取日志文件路径")
+                logger.error("Unable to get the log file path")
                 return
             }
 
@@ -66,7 +66,7 @@ final class AppLogger: @unchecked Sendable {
                 try appendEntry(entry, to: fileURL)
             } catch {
                 logger.error(
-                    "写入日志失败：\(error.localizedDescription, privacy: .private)"
+                    "Failed to write to the log: \(error.localizedDescription, privacy: .private)"
                 )
             }
         }
@@ -90,7 +90,7 @@ final class AppLogger: @unchecked Sendable {
                 return String(decoding: data, as: UTF8.self)
             } catch {
                 logger.error(
-                    "读取日志失败：\(error.localizedDescription, privacy: .private)"
+                    "Failed to read the log: \(error.localizedDescription, privacy: .private)"
                 )
 
                 return ""
@@ -111,7 +111,7 @@ final class AppLogger: @unchecked Sendable {
                 try fileManager.removeItem(at: fileURL)
             } catch {
                 logger.error(
-                    "清空日志失败：\(error.localizedDescription, privacy: .private)"
+                    "Failed to clear the log: \(error.localizedDescription, privacy: .private)"
                 )
             }
         }

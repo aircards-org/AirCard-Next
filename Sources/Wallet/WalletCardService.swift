@@ -35,11 +35,11 @@ enum WalletError: LocalizedError {
         case .accessUnavailable(let message):
             return message
         case .noCards:
-            return "未找到可用的钱包卡片。"
+            return "No available Wallet cards found."
         case .io(let message):
             return message
         case .invalidImage:
-            return "图片无效或无法生成卡面，请更换图片后重试。"
+            return "The image is invalid or couldn't be used to create a card face. Choose another image and try again."
         }
     }
 }
@@ -89,7 +89,7 @@ final class WalletCardService {
     ]
 
     private let accessMessage = """
-    当前环境无法访问钱包卡片目录。请使用 TrollStore 安装的受支持版本，或等待后续版本提供授权通道。
+    The Wallet card directory isn't accessible in the current environment. Use a supported version installed with TrollStore or wait for a future version that lets you grant access.
     """
 
     private struct BackupManifest: Codable {
@@ -142,7 +142,7 @@ final class WalletCardService {
                 options: [.skipsHiddenFiles]
             )
         } catch {
-            throw mappedError(error, operation: "读取钱包卡片列表失败")
+            throw mappedError(error, operation: "Couldn't load the list of Wallet cards")
         }
 
         let appliedDates = try loadAppliedDates()
@@ -200,7 +200,7 @@ final class WalletCardService {
         guard directory.standardizedFileURL.path
                 == URL(fileURLWithPath: card.directory)
                     .standardizedFileURL.path else {
-            throw WalletError.io("卡片目录与卡片标识不匹配。")
+            throw WalletError.io("The card directory doesn't match the card ID.")
         }
 
         var appliedDates = try loadAppliedDates()
@@ -248,11 +248,11 @@ final class WalletCardService {
                 )
             } catch {
                 throw WalletError.io(
-                    "应用卡面失败，且自动回滚未完成。请在备份中手动还原。"
+                    "Couldn't apply the card face or automatically undo the changes. Restore it manually from a backup."
                 )
             }
 
-            throw mappedError(error, operation: "应用卡面失败")
+            throw mappedError(error, operation: "Couldn't apply the card face")
         }
     }
 
@@ -327,11 +327,11 @@ final class WalletCardService {
                 )
             } catch {
                 throw WalletError.io(
-                    "还原卡面失败，且自动回滚未完成。请检查钱包目录的访问权限后重试。"
+                    "Couldn't restore the card face or automatically undo the changes. Check the Wallet directory permissions and try again."
                 )
             }
 
-            throw mappedError(error, operation: "还原卡面失败")
+            throw mappedError(error, operation: "Couldn't restore the card face")
         }
     }
 
@@ -340,13 +340,13 @@ final class WalletCardService {
         defer { lock.unlock() }
 
         guard !record.isOriginal else {
-            throw WalletError.io("原始卡面备份不可删除。")
+            throw WalletError.io("The original card face backup can't be deleted.")
         }
 
         let manifest = try validatedManifest(for: record)
 
         guard !manifest.record.isOriginal else {
-            throw WalletError.io("原始卡面备份不可删除。")
+            throw WalletError.io("The original card face backup can't be deleted.")
         }
 
         let directory = try backupDirectory(for: manifest.record)
@@ -354,7 +354,7 @@ final class WalletCardService {
         do {
             try fileManager.removeItem(at: directory)
         } catch {
-            throw mappedError(error, operation: "删除备份失败")
+            throw mappedError(error, operation: "Couldn't delete the backup")
         }
     }
 
@@ -374,13 +374,13 @@ final class WalletCardService {
         )
 
         AppLogger.shared.append(
-            "已发送界面刷新请求，系统是否实际刷新无法确认。"
+            "Interface refresh requested. Couldn't confirm whether the system refreshed the interface."
         )
 
         return true
     }
 
-    // MARK: - 卡片解析
+    // MARK: - Card Parsing
 
     private func makeCard(
         directory: URL,
@@ -460,13 +460,13 @@ final class WalletCardService {
             let digits = accountSuffix.filter(\.isNumber)
 
             if !digits.isEmpty {
-                subtitleParts.append("尾号 \(String(digits.suffix(4)))")
+                subtitleParts.append("Ending in \(String(digits.suffix(4)))")
             }
         } else if let accountIdentifier, subtitleParts.isEmpty {
             let suffix = String(accountIdentifier.suffix(4))
 
             if !suffix.isEmpty {
-                subtitleParts.append("卡片标识 · \(suffix)")
+                subtitleParts.append("Card ID: \(suffix)")
             }
         }
 
@@ -530,7 +530,7 @@ final class WalletCardService {
         return nil
     }
 
-    // MARK: - 备份
+    // MARK: - Backup
 
     private func createBackup(
         for card: WalletCard,
@@ -547,7 +547,7 @@ final class WalletCardService {
                 withIntermediateDirectories: true
             )
         } catch {
-            throw mappedError(error, operation: "创建备份目录失败")
+            throw mappedError(error, operation: "Couldn't create the backup directory")
         }
 
         let createdAt = Date()
@@ -609,7 +609,7 @@ final class WalletCardService {
             return manifest
         } catch {
             try? fileManager.removeItem(at: staging)
-            throw mappedError(error, operation: "备份当前卡面失败")
+            throw mappedError(error, operation: "Couldn't back up the current card face")
         }
     }
 
@@ -617,7 +617,7 @@ final class WalletCardService {
         let url = directory.appendingPathComponent("manifest.json")
 
         guard isRegularFile(url) else {
-            throw WalletError.io("备份清单不存在或不可用。")
+            throw WalletError.io("The backup manifest is missing or unavailable.")
         }
 
         do {
@@ -629,12 +629,12 @@ final class WalletCardService {
 
             guard Set(manifest.files).isSubset(of: Set(backupFileNames)),
                   Set(manifest.files).count == manifest.files.count else {
-                throw WalletError.io("备份清单包含无效的卡面文件。")
+                throw WalletError.io("The backup manifest contains invalid card face files.")
             }
 
             return manifest
         } catch {
-            throw mappedError(error, operation: "读取备份清单失败")
+            throw mappedError(error, operation: "Couldn't read the backup manifest")
         }
     }
 
@@ -648,7 +648,7 @@ final class WalletCardService {
         ),
         values.isDirectory == true,
         values.isSymbolicLink != true else {
-            throw WalletError.io("备份目录不存在或不可用。")
+            throw WalletError.io("The backup directory is missing or unavailable.")
         }
 
         let manifest = try readManifest(in: directory)
@@ -656,7 +656,7 @@ final class WalletCardService {
         guard manifest.record.id == record.id,
               manifest.record.cardID == record.cardID,
               manifest.record.directoryName == record.directoryName else {
-            throw WalletError.io("备份记录与清单不匹配。")
+            throw WalletError.io("The backup record doesn't match the manifest.")
         }
 
         return manifest
@@ -671,13 +671,13 @@ final class WalletCardService {
 
         for name in manifest.files {
             guard backupFileNames.contains(name) else {
-                throw WalletError.io("备份包含不支持的文件。")
+                throw WalletError.io("The backup contains unsupported files.")
             }
 
             let url = source.appendingPathComponent(name)
 
             guard isRegularFile(url) else {
-                throw WalletError.io("备份文件缺失：\(name)")
+                throw WalletError.io("Missing backup file: \(name)")
             }
 
             do {
@@ -685,7 +685,7 @@ final class WalletCardService {
             } catch {
                 throw mappedError(
                     error,
-                    operation: "读取备份文件失败：\(name)"
+                    operation: "Couldn't read the backup file: \(name)"
                 )
             }
         }
@@ -717,7 +717,7 @@ final class WalletCardService {
         return name
     }
 
-    // MARK: - 卡面文件
+    // MARK: - Card Face Files
 
     private func readCardFiles(
         in directory: URL
@@ -733,7 +733,7 @@ final class WalletCardService {
                 let url = directory.appendingPathComponent(name)
 
                 guard isRegularFile(url) else {
-                    throw WalletError.io("卡面文件类型异常：\(name)")
+                    throw WalletError.io("Unexpected card face file type: \(name)")
                 }
 
                 files[name] = try Data(contentsOf: url)
@@ -741,7 +741,7 @@ final class WalletCardService {
 
             return files
         } catch {
-            throw mappedError(error, operation: "读取当前卡面文件失败")
+            throw mappedError(error, operation: "Couldn't read the current card face files")
         }
     }
 
@@ -755,10 +755,10 @@ final class WalletCardService {
             if let data = files[name] {
                 try writeCardFile(data, to: destination)
             } else if renderTargets.contains(where: { $0.name == name }) {
-                // 备份时不存在的合成卡面文件可能由应用过程创建。
+                // Applying the card face may have created composite files that didn't exist at the time of backup.
                 if fileManager.fileExists(atPath: destination.path) {
                     guard isRegularFile(destination) else {
-                        throw WalletError.io("卡面文件类型异常：\(name)")
+                        throw WalletError.io("Unexpected card face file type: \(name)")
                     }
 
                     do {
@@ -766,7 +766,7 @@ final class WalletCardService {
                     } catch {
                         throw mappedError(
                             error,
-                            operation: "移除新增卡面文件失败：\(name)"
+                            operation: "Couldn't remove the new card face file: \(name)"
                         )
                     }
                 }
@@ -779,7 +779,7 @@ final class WalletCardService {
         to destination: URL
     ) throws {
         guard backupFileNames.contains(destination.lastPathComponent) else {
-            throw WalletError.io("不支持的卡面文件名。")
+            throw WalletError.io("Unsupported card face filename.")
         }
 
         let directory = destination.deletingLastPathComponent()
@@ -792,7 +792,7 @@ final class WalletCardService {
             if existingNames.contains(destination.lastPathComponent) {
                 guard isRegularFile(destination) else {
                     throw WalletError.io(
-                        "卡面文件类型异常：\(destination.lastPathComponent)"
+                        "Unexpected card face file type: \(destination.lastPathComponent)"
                     )
                 }
 
@@ -807,12 +807,12 @@ final class WalletCardService {
         } catch {
             throw mappedError(
                 error,
-                operation: "写入卡面文件失败：\(destination.lastPathComponent)"
+                operation: "Couldn't write the card face file: \(destination.lastPathComponent)"
             )
         }
     }
 
-    // MARK: - 应用记录
+    // MARK: - Card Face Application History
 
     private func loadAppliedDates() throws -> [String: Date] {
         let url = try applicationSupportDirectory()
@@ -829,7 +829,7 @@ final class WalletCardService {
                 from: data
             )
         } catch {
-            throw mappedError(error, operation: "读取卡面应用记录失败")
+            throw mappedError(error, operation: "Couldn't read the card face application history")
         }
     }
 
@@ -843,7 +843,7 @@ final class WalletCardService {
             let data = try makeEncoder().encode(dates)
             try data.write(to: url, options: .atomic)
         } catch {
-            throw mappedError(error, operation: "保存卡面应用记录失败")
+            throw mappedError(error, operation: "Couldn't save the card face application history")
         }
     }
 
@@ -860,7 +860,7 @@ final class WalletCardService {
         return decoder
     }
 
-    // MARK: - 路径与访问检查
+    // MARK: - Path and Access Checks
 
     private func requireAccess() throws {
         guard isAccessAvailable else {
@@ -889,13 +889,13 @@ final class WalletCardService {
 
             return directory
         } catch {
-            throw mappedError(error, operation: "创建应用数据目录失败")
+            throw mappedError(error, operation: "Couldn't create the app data directory")
         }
     }
 
     private func cardDirectory(for cardID: String) throws -> URL {
         guard isValidCardID(cardID) else {
-            throw WalletError.io("无效的卡片标识。")
+            throw WalletError.io("Invalid card ID.")
         }
 
         let directory = cardsRoot.appendingPathComponent(
@@ -908,7 +908,7 @@ final class WalletCardService {
         ),
         values.isDirectory == true,
         values.isSymbolicLink != true else {
-            throw WalletError.io("未找到对应的钱包卡片，请刷新列表后重试。")
+            throw WalletError.io("Couldn't find the matching Wallet card. Refresh the list and try again.")
         }
 
         guard fileManager.isReadableFile(atPath: directory.path) else {
@@ -920,7 +920,7 @@ final class WalletCardService {
 
     private func backupsDirectory(for cardID: String) throws -> URL {
         guard isValidCardID(cardID) else {
-            throw WalletError.io("无效的卡片标识。")
+            throw WalletError.io("Invalid card ID.")
         }
 
         return try applicationSupportDirectory()
@@ -932,7 +932,7 @@ final class WalletCardService {
         for record: BackupRecord
     ) throws -> URL {
         guard isValidPathComponent(record.directoryName) else {
-            throw WalletError.io("无效的备份目录名称。")
+            throw WalletError.io("Invalid backup directory name.")
         }
 
         return try backupsDirectory(for: record.cardID)
@@ -990,6 +990,6 @@ final class WalletCardService {
             return .accessUnavailable(accessMessage)
         }
 
-        return .io("\(operation)：\(error.localizedDescription)")
+        return .io("\(operation): \(error.localizedDescription)")
     }
 }

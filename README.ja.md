@@ -34,6 +34,15 @@ AirCard Next には iOS 16.0 以降が必要です。コントロールセンタ
 - **3 つの言語** — 英語、簡体字中国語、繁体字中国語を内蔵。デフォルトは英語で、「情報」から切り替えられます。
 - **アカウントは WebView 内だけ** — 「コミュニティ」タブのサインインは WebView の cookies に保存され、ネイティブ画面がウェブサイトのログイン状態を読み取ったり表示したりすることはありません。ネイティブのアカウントシステムもありません。
 
+## スクリーンショット
+
+<p align="center">
+  <img src="docs/screenshots/community.jpg" alt="コミュニティ" width="22%">
+  <img src="docs/screenshots/wallet.jpg" alt="ウォレット" width="22%">
+  <img src="docs/screenshots/backups.jpg" alt="バックアップ" width="22%">
+  <img src="docs/screenshots/about.jpg" alt="概要" width="22%">
+</p>
+
 ## インストール
 
 IPA は未署名のため、実行するには署名が必要です。

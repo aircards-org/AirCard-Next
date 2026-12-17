@@ -34,6 +34,15 @@ AirCard Next requires iOS 16.0 or later, and Control Center widgets require iOS 
 - **Three languages** — English, Simplified Chinese and Traditional Chinese are built in; English is the default, and you can switch in About.
 - **Your account stays in the web view** — Sign-in for the Community tab lives in WebView cookies, the native screens never read or display your website login state, and there is no native account system.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/community.jpg" alt="Community" width="22%">
+  <img src="docs/screenshots/wallet.jpg" alt="Wallet" width="22%">
+  <img src="docs/screenshots/backups.jpg" alt="Backups" width="22%">
+  <img src="docs/screenshots/about.jpg" alt="About" width="22%">
+</p>
+
 ## Install
 
 The IPA is unsigned, so it needs to be signed before it can run.

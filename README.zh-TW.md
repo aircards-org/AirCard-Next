@@ -34,6 +34,15 @@ AirCard Next 需要 iOS 16.0 或更新版本，控制中心小工具需要 iOS 1
 - **三種語言** — 內建英文、簡體中文與繁體中文，預設為英文，可在「關於」中切換。
 - **帳號只留在 WebView** — 「社群」分頁的登入狀態保存在 WebView cookies 中，原生畫面不會讀取或顯示你的網站登入狀態，也沒有原生帳號系統。
 
+## 介面截圖
+
+<p align="center">
+  <img src="docs/screenshots/community.jpg" alt="社群" width="22%">
+  <img src="docs/screenshots/wallet.jpg" alt="錢包" width="22%">
+  <img src="docs/screenshots/backups.jpg" alt="備份" width="22%">
+  <img src="docs/screenshots/about.jpg" alt="關於" width="22%">
+</p>
+
 ## 安裝
 
 IPA 未經簽名，必須先簽名才能執行。

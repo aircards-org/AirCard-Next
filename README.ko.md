@@ -34,6 +34,15 @@ AirCard Next는 iOS 16.0 이상이 필요하며, 제어 센터 위젯은 iOS 18.
 - **세 가지 언어** — 영어, 중국어 간체, 중국어 번체가 내장되어 있습니다. 기본값은 영어이며 정보에서 전환할 수 있습니다.
 - **계정은 웹뷰 안에만** — 커뮤니티 탭 로그인은 WebView cookies에 저장되며, 네이티브 화면은 웹사이트 로그인 상태를 읽거나 표시하지 않습니다. 네이티브 계정 시스템도 없습니다.
 
+## 스크린샷
+
+<p align="center">
+  <img src="docs/screenshots/community.jpg" alt="커뮤니티" width="22%">
+  <img src="docs/screenshots/wallet.jpg" alt="지갑" width="22%">
+  <img src="docs/screenshots/backups.jpg" alt="백업" width="22%">
+  <img src="docs/screenshots/about.jpg" alt="정보" width="22%">
+</p>
+
 ## 설치
 
 IPA는 서명되지 않았으므로 실행하려면 먼저 서명해야 합니다.

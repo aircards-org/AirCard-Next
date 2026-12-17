@@ -34,6 +34,15 @@ O AirCard Next requer iOS 16.0 ou posterior, e os widgets da Central de Controlo
 - **Três idiomas** — Inclui inglês, chinês simplificado e chinês tradicional; o inglês é o predefinido e podes mudar em «About».
 - **A tua conta fica na vista web** — A sessão do separador «Community» vive nos cookies da WebView, os ecrãs nativos nunca leem nem mostram o teu estado de sessão no site e não existe nenhum sistema de contas nativo.
 
+## Capturas de tela
+
+<p align="center">
+  <img src="docs/screenshots/community.jpg" alt="Comunidade" width="22%">
+  <img src="docs/screenshots/wallet.jpg" alt="Carteira" width="22%">
+  <img src="docs/screenshots/backups.jpg" alt="Cópias de segurança" width="22%">
+  <img src="docs/screenshots/about.jpg" alt="Sobre" width="22%">
+</p>
+
 ## Instalação
 
 O IPA não está assinado, por isso tem de ser assinado antes de poder ser executado.

@@ -4,9 +4,9 @@ English | [简体中文](README.zh-CN.md)
 
 An open-source iOS app that combines the [AirCards community](https://aircards.org/) with Facet’s native Wallet card-face and system customization tools.
 
-**Version:** 0.2.1 · **Bundle ID:** `org.aircards.next` · **Platform:** iOS 16.0+ · **License:** GPL-3.0
+**Version:** 0.2.2 · **Bundle ID:** `org.aircards.next` · **Platform:** iOS 16.0+ · **License:** GPL-3.0
 
-> **Build status:** v0.2.0 was verified on a real device. v0.2.1 adds the AirCards app icon and in-app language selection (English by default; switch in About > Language).
+> **Build status:** v0.2.0 was verified on a real device. v0.2.2 replaces the Tools tab with a Wallet tab that opens the card-face page directly; SpringBoard refresh and the session log moved into About.
 
 ## Architecture
 
@@ -33,24 +33,16 @@ The first and default tab is a plain `WKWebView` loading [https://aircards.org/]
 
 The download directory retains at most 20 files for up to 14 days.
 
-### 2. Tools, Backups & About
+### 2. Wallet, Backups & About
 
 These tabs are based on [Facet](https://github.com/huami1314/Facet) v0.2.3 by huami1314, vendored with minimal modifications.
 
-The native tools operate independently of the community website and its login session.
+The Wallet tab opens the Wallet card-face page directly. The native side operates independently of the community website and its login session.
 
 ## Features
 
 - Wallet card-face scanning, replacement, backup and restoration
-- Custom app icons
-- AI Home Organizer
-- App badge customization
-- Status bar customization
-- Camera switches
-- System tweaks
-- Call recording tone customization
-- SpringBoard refresh
-- Session log
+- SpringBoard refresh and session log (in About)
 - Backups center
 - Control Center widgets (iOS 18+)
 

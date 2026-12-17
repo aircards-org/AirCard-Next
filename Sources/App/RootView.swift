@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //  RootView.swift
-//  Root: Community (aircards.org web view) / Tools / Backups / About tabs,
+//  Root: Community (aircards.org web view) / Wallet / Backups / About tabs,
 //  first-run welcome. The Community tab has no native navigation bar; the
 //  website owns its header. Native code never reads website login state.
 //
@@ -21,8 +21,8 @@ struct RootView: View {
             CommunityView(onOpenWalletTool: { tab = 0 })
                 .tabItem { Label(L("Community"), systemImage: "globe") }
                 .tag(3)
-            NavigationStack { ToolsView() }
-                .tabItem { Label(L("Tools"), systemImage: "square.grid.2x2") }
+            NavigationStack { WalletCardTool() }
+                .tabItem { Label(L("Wallet"), systemImage: "creditcard") }
                 .tag(0)
             NavigationStack { BackupsView() }
                 .tabItem { Label(L("Backups"), systemImage: "clock.arrow.circlepath") }

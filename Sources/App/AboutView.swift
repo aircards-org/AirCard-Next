@@ -7,6 +7,7 @@ import SwiftUI
 
 struct AboutView: View {
     @EnvironmentObject private var language: LanguageManager
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
         List {
@@ -65,6 +66,16 @@ struct AboutView: View {
                     DiagnosticsView()
                 } label: {
                     Label(L("Diagnostics"), systemImage: "stethoscope")
+                }
+                Button {
+                    model.respring()
+                } label: {
+                    Label(L("Refresh SpringBoard"), systemImage: "arrow.clockwise")
+                }
+                NavigationLink {
+                    LogView()
+                } label: {
+                    Label(L("Session Log"), systemImage: "terminal")
                 }
                 NavigationLink {
                     CreditsView()

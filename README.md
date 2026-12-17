@@ -45,7 +45,7 @@ Built on Facet — see [Credits](#credits) below.
 The IPA is unsigned, so it needs to be signed and sideloaded before it can run.
 
 1. Download the AirCard Next IPA from the [install guide](https://aircards.org/en/guide/#install) on aircards.org.
-2. Sideload it with SideStore, AltStore or Sideloadly, or [build it from source](#build-from-source) with Xcode. First-time sideloading setup may require a computer once, depending on the method you choose.
+2. Sign and install it with Xcode — sign in to Xcode with your Apple ID, connect your iPhone, then sign and install the IPA from Window → Devices and Simulators (select your iPhone and add the IPA under Installed Apps) — or sideload it with SideStore, AltStore or Sideloadly. First-time sideloading setup may require a computer once, depending on the method you choose.
 3. If iOS asks, trust the developer certificate in Settings and enable Developer Mode, then restart when prompted.
 4. Open AirCard Next and continue past the welcome screen. The [install guide](https://aircards.org/en/guide/) walks through each step in detail.
 

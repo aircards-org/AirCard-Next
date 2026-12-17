@@ -4,9 +4,9 @@
 
 一款开源 iOS 应用，将 [AirCards 社区](https://aircards.org/) 与 Facet 的原生钱包卡面及系统自定义工具整合在一起。
 
-**版本：** 0.2.0 · **Bundle ID：** `org.aircards.next` · **平台：** iOS 16.0+ · **许可证：** GPL-3.0
+**版本：** 0.2.1 · **Bundle ID：** `org.aircards.next` · **平台：** iOS 16.0+ · **许可证：** GPL-3.0
 
-> **构建状态：** v0.2.0 尚未经过真机或 CI 验证，首次构建仍在等待中。
+> **构建状态：** v0.2.0 已通过真机验证。v0.2.1 换上 AirCards 官方图标，并新增应用内语言切换（默认英文，在「关于 > Language」中切换）。
 
 ## 架构
 
@@ -61,7 +61,7 @@ AirCard Next 基于 SwiftUI 开发，由两个相互解耦的部分组成。
 - 从源码构建需要 Xcode 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - 安装时需要合适的签名或侧载方式
 
-上游 Facet 标注的兼容范围为 iOS 16.0–27.3 RC。这是上游提供的兼容性信息，并非 AirCard Next v0.2.0 已验证的兼容范围。
+上游 Facet 标注的兼容范围为 iOS 16.0–27.3 RC。这是上游提供的兼容性信息，并非 AirCard Next 已验证的兼容范围。
 
 无需越狱。根据签名方式的不同，首次配置侧载时可能需要使用一次电脑。
 
@@ -109,7 +109,6 @@ IPA **未签名**。请自行使用 AltStore、SideStore、Sideloadly 或 TrollS
 **关于**标签页提供了沙盒令牌（`blobswap`）辅助功能，适用于安装后的 App ID 与原始 App ID 不一致的情况。
 
 - `AirCardNext.tipa.entitlements` 保留自上游 Facet，用于 TrollStore 打包。CI 不使用该文件。
-- 应用图标仍使用上游 Facet 的占位图。
 
 ## 测试
 
@@ -134,7 +133,7 @@ AirCardNext 采用 GNU 通用公共许可证第 3 版（GPL-3.0）授权。详�
 
 ## 已知限制
 
-- **构建验证：** v0.2.0 尚未经过真机或 CI 验证，首次构建仍待进行。
+- **语言：** 应用默认英文，不跟随系统语言。可在「关于 > Language」切换英文、简体中文、繁體中文；社区标签页会以所选语言打开 aircards.org。小组件跟随系统语言。
 - **Apple Pay：** `WKWebView` 中可能无法使用 Apple Pay。应用不注入任何脚本。Stripe 会回退到手动输入银行卡信息，部分 3DS 弹窗通过模态面板（Sheet）处理。
 - **安全区域：** 网站页头必须通过 `viewport-fit=cover` 和 `env(safe-area-inset-top)` 适配顶部安全区域，否则可能被状态栏或灵动岛遮挡。
 - **下载：** 下载需要附件响应、`download` 属性或 blob URL。应用不会拦截长按网页内嵌图片的操作。

@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct AboutView: View {
+    @EnvironmentObject private var language: LanguageManager
+
     var body: some View {
         List {
             Section {
@@ -32,6 +34,19 @@ struct AboutView: View {
                             .frame(width: 20, height: 20)
                             .foregroundStyle(Color(uiColor: .label))
                     }
+                }
+            }
+
+            Section {
+                Picker(selection: Binding(
+                    get: { language.current },
+                    set: { language.select($0) }
+                )) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.displayName).tag(option)
+                    }
+                } label: {
+                    Label(L("Language"), systemImage: "globe")
                 }
             }
 

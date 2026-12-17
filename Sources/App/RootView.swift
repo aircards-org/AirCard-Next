@@ -10,6 +10,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var language: LanguageManager
     @AppStorage("Facet.acceptedWelcome.v2") private var acceptedWelcome = false
     @State private var tab = 3
 
@@ -31,6 +32,11 @@ struct RootView: View {
                 .tag(2)
         }
         .tint(.blue)
+        // Rebuild the tab hierarchy when the in-app language changes so
+        // every localized string (and the Community start URL) refreshes
+        // immediately, without an app restart.
+        .id(language.current)
+        .environment(\.locale, language.current.locale)
         .task { await model.bootstrap() }
         .sheet(isPresented: Binding(get: { !acceptedWelcome }, set: { _ in })) {
             WelcomeView { acceptedWelcome = true }

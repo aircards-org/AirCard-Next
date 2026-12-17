@@ -94,7 +94,19 @@ private final class CommunityWebStore: NSObject, ObservableObject {
 
     let webView: WKWebView
 
-    private let startURL = URL(string: "https://aircards.org/")!
+    // The Community tab opens the website in the in-app language.
+    // Switching language rebuilds this store (see RootView), so the
+    // start URL is resolved once per store.
+    private var startURL: URL {
+        URL(string: "https://aircards.org\(LanguageManager.shared.current.websitePath)")!
+    }
+
+    private var startRequest: URLRequest {
+        var request = URLRequest(url: startURL)
+        request.setValue(LanguageManager.shared.current.acceptLanguage,
+                         forHTTPHeaderField: "Accept-Language")
+        return request
+    }
     private let coordinator = CommunityWebCoordinator()
     private var observations: [NSKeyValueObservation] = []
 
@@ -148,7 +160,7 @@ private final class CommunityWebStore: NSObject, ObservableObject {
             }
         ]
 
-        webView.load(URLRequest(url: startURL))
+        webView.load(startRequest)
     }
 
     func retry() {
@@ -158,7 +170,7 @@ private final class CommunityWebStore: NSObject, ObservableObject {
            url.absoluteString != "about:blank" {
             webView.reload()
         } else {
-            webView.load(URLRequest(url: startURL))
+            webView.load(startRequest)
         }
     }
 

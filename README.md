@@ -4,9 +4,9 @@ English | [简体中文](README.zh-CN.md)
 
 An open-source iOS app that combines the [AirCards community](https://aircards.org/) with Facet’s native Wallet card-face and system customization tools.
 
-**Version:** 0.2.0 · **Bundle ID:** `org.aircards.next` · **Platform:** iOS 16.0+ · **License:** GPL-3.0
+**Version:** 0.2.1 · **Bundle ID:** `org.aircards.next` · **Platform:** iOS 16.0+ · **License:** GPL-3.0
 
-> **Build status:** v0.2.0 has not yet been verified on a real device or in CI. The first build is pending.
+> **Build status:** v0.2.0 was verified on a real device. v0.2.1 adds the AirCards app icon and in-app language selection (English by default; switch in About > Language).
 
 ## Architecture
 
@@ -61,7 +61,7 @@ The native tools operate independently of the community website and its login se
 - Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) for building from source
 - A suitable signing or sideloading method for installation
 
-Upstream Facet lists compatibility with iOS 16.0–27.3 RC. This is upstream compatibility information, not a verified compatibility range for AirCard Next v0.2.0.
+Upstream Facet lists compatibility with iOS 16.0–27.3 RC. This is upstream compatibility information, not a verified compatibility range for AirCard Next.
 
 No jailbreak is required. Depending on your signing method, initial sideloading setup may require a computer once.
 
@@ -109,7 +109,6 @@ Some re-signing tools may rewrite the bundle identifier (`org.aircards.next`) or
 The **About** tab includes a sandbox token (`blobswap`) helper for installations whose app ID does not match the original.
 
 - `AirCardNext.tipa.entitlements` is retained from upstream Facet for TrollStore packaging. It is not used by CI.
-- The app icon is still the placeholder artwork from upstream Facet.
 
 ## Tests
 
@@ -134,7 +133,7 @@ See [NOTICE.md](NOTICE.md) for third-party notices.
 
 ## Known limitations
 
-- **Build verification:** v0.2.0 has not yet been verified on a physical device or in CI. The first build is pending.
+- **Language:** The app defaults to English and does not follow the system language. Switch between English, Simplified Chinese and Traditional Chinese in About > Language; the Community tab opens aircards.org in the selected language. Widgets follow the system language.
 - **Apple Pay:** Apple Pay may be unavailable in `WKWebView`. No scripts are injected. Stripe falls back to card entry, and some 3DS popups are handled in a sheet.
 - **Safe area:** The website header must account for the top safe area using `viewport-fit=cover` and `env(safe-area-inset-top)`. Otherwise, it may appear beneath the status bar or Dynamic Island.
 - **Downloads:** Downloads require an attachment response, a `download` attribute, or a blob URL. Long-pressing an inline image is not intercepted.

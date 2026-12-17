@@ -515,3 +515,5 @@
 "Paste a sandbox token copied from YangJiiii/blobswap (hotd0g helper) so AirCard Next can run with any Bundle ID without needing the exact profile App ID." = "粘贴从 YangJiiii/blobswap（hotd0g 激活助手）复制的沙盒 Token，即可让 AirCard Next 使用任意 Bundle ID 共存安装，无需占用证书绑定的精确 App ID。";
 "This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches org.aircards.next." = "这个包签名里的 application-identifier 属于另一个 App，siriactionsd 会拒绝连接。请用通配描述文件重新签名，或用 application-identifier 以 org.aircards.next 结尾的描述文件。";
 "Custom artwork" = "已换卡面";
+
+"Language" = "语言";

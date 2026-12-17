@@ -1,141 +1,118 @@
-[English](README.md) | 简体中文
+<!-- TODO: 在此处补应用截图。页头图标为仓库内现有 AppIcon 资产，NOTICE.md 注明其仍为待替换的占位图。 -->
 
-# AirCard Next
+<p align="center">
+  <img src="Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="128" alt="AirCard Next 应用图标">
+</p>
 
-一款开源 iOS 应用，将 [AirCards 社区](https://aircards.org/) 与 Facet 的原生钱包卡面及系统自定义工具整合在一起。
+<h1 align="center">AirCard Next</h1>
 
-**版本：** 0.2.2 · **Bundle ID：** `org.aircards.next` · **平台：** iOS 16.0+ · **许可证：** GPL-3.0
+<p align="center">在 iOS 16 – 27.3 上替换 Apple 钱包卡面，自动备份，一键还原。</p>
 
-> **构建状态：** v0.2.0 已通过真机验证。v0.2.2 将「工具」标签页换成「钱包」标签页，直接打开钱包卡面页面；SpringBoard 刷新与会话日志移入「关于」页。
+<p align="center">
+  <a href="README.md">English</a> | 简体中文
+</p>
 
-## 架构
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS-16.0%2B-blue" alt="iOS 16.0+">
+  <img src="https://img.shields.io/badge/version-0.2.2-green" alt="Version 0.2.2">
+  <img src="https://img.shields.io/badge/license-GPL--3.0-orange" alt="License GPL-3.0">
+</p>
 
-AirCard Next 基于 SwiftUI 开发，由两个相互解耦的部分组成。
+<p align="center">
+  🌐 <a href="https://aircards.org/">aircards.org</a> · 💬 <a href="https://discord.gg/tUfT4CRJmH">Discord</a> · 📖 <a href="https://aircards.org/zh-CN/guide/">安装指南</a>
+</p>
 
-### 1. 社区
+## 兼容性
 
-「社区」是第一个标签页，也是默认首页，使用标准的 `WKWebView` 加载 [https://aircards.org/](https://aircards.org/)。
+AirCard Next 需要 iOS 16.0 或更高版本，控制中心小组件需要 iOS 18.0 或更高版本。无需越狱。
 
-- 不使用原生导航栏，网站自行管理页头和顶部安全区域。
-- 登录及会话状态仅保存在 WebView Cookie 中。
-- 原生应用不会读取或显示网站登录状态。
-- 不提供原生账户，也没有 JavaScript 桥接。
-- Stripe 结账页面及其他 HTTPS 页面均在 WebView 内打开。
-- 通过 `window.open` 打开的弹窗以 Sheet 形式显示。
-
-#### 卡面下载流程
-
-1. 在社区网站下载卡面图片。
-2. 应用拦截下载，将图片保存至应用沙盒内的 `Documents/CommunityDownloads` 目录。
-3. 选择如何使用下载的图片：
-   - **应用到钱包卡片：** 选择卡片后，图片会自动填入「钱包卡面」工具。
-   - **保存到照片：** 将图片保存至系统照片图库。
-
-下载目录最多保留 20 个文件，最长保留 14 天。
-
-### 2. 钱包、备份与关于
-
-这三个标签页基于 huami1314 开发的 [Facet](https://github.com/huami1314/Facet) v0.2.3，将上游源码直接集成到项目中，仅做少量修改。
-
-「钱包」标签页直接打开钱包卡面页面。原生侧独立于社区网站及其登录会话运行。
+上游 Facet 标注的兼容范围为 iOS 16.0–27.3 RC。社区反馈 iOS 27.3 正式版与 27.4 beta 1 也可使用，但两者尚未得到上游确认——测试版随时可能使卡面替换失效。
 
 ## 功能
 
-- 钱包卡面扫描、替换、备份与恢复
-- SpringBoard 刷新与会话日志（位于「关于」页）
-- 备份中心
-- 控制中心小组件（iOS 18+）
+- **内置社区** — 在「社区」标签页浏览 [aircards.org](https://aircards.org/)，下载卡面后可直接应用到钱包卡片或保存到相册，无需离开应用。
+- **扫卡替换** — 扫描 Apple 钱包中的卡片并替换卡面；替换改变的是本机显示的卡面图片。
+- **自动备份，一键还原** — 每次替换前自动备份原始卡面，在「备份」标签页一键即可还原。
+- **免重启刷新** — 新卡面尚未显示时，可在「关于」页刷新 SpringBoard；同一页面还提供会话日志，方便排查问题。
+- **控制中心小组件** — 在 iOS 18 及更高版本上添加控制中心小组件。
+- **三语界面** — 内置英文、简体中文与繁體中文，默认英文，可在「关于」页切换。
+- **账号只留在 WebView** — 「社区」标签页的登录状态保存在 WebView Cookie 中，原生界面不会读取或显示网站登录状态，也没有原生账号系统。
 
-## 环境要求
-
-- iOS 16.0 或更高版本
-- 控制中心小组件需要 iOS 18.0 或更高版本
-- 从源码构建需要 Xcode 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-- 安装时需要合适的签名或侧载方式
-
-上游 Facet 标注的兼容范围为 iOS 16.0–27.3 RC。这是上游提供的兼容性信息，并非 AirCard Next 已验证的兼容范围。
-
-无需越狱。根据签名方式的不同，首次配置侧载时可能需要使用一次电脑。
-
-## 构建与安装
-
-### 使用 XcodeGen 构建
-
-Xcode 项目由 `project.yml` 生成。
-
-
-
-安装 XcodeGen，生成项目并在 Xcode 中打开：
-
-    brew install xcodegen
-    xcodegen generate
-    open AirCardNext.xcodeproj
-
-在 Xcode 中选择 `AirCardNext` Scheme。
-
-也可以通过命令行构建未签名的 Release 版本：
-
-    xcodebuild build \
-      -project AirCardNext.xcodeproj \
-      -scheme AirCardNext \
-      -configuration Release \
-      -sdk iphoneos \
-      CODE_SIGNING_ALLOWED=NO
-
-## 持续集成（CI）
-
-GitHub Actions 使用 `macos-15` 运行环境，在 iOS 模拟器上执行单元测试，并构建未签名的 Release IPA。
-
-通过 Git 标签发布的版本包含以下附件：
-
-- 未签名的 IPA
-- 对应版本的源代码 tar 压缩包
-- `sha256sums.txt`
+基于 Facet 构建——见下方[「致谢」](#致谢)。
 
 ## 安装
 
-IPA **未签名**。请自行使用 AltStore、SideStore、Sideloadly 或 TrollStore 签名并安装。
+IPA 未签名，需要先签名并侧载才能运行。
 
-部分重签名工具可能会改写 Bundle ID（`org.aircards.next`）或移除权限声明（entitlements），导致小组件（iOS 18+）和沙盒令牌辅助功能失效。
+1. 从 aircards.org 的[安装指南](https://aircards.org/zh-CN/guide/#install)下载 AirCard Next 的 IPA。
+2. 使用 SideStore、AltStore 或 Sideloadly 侧载，或用 Xcode [从源码构建](#从源码构建)。根据所选方式的不同，首次配置侧载可能需要使用一次电脑。
+3. 如 iOS 提示，在设置中信任开发者证书并开启开发者模式，按提示重启。
+4. 打开 AirCard Next，越过欢迎页即可使用。[安装指南](https://aircards.org/zh-CN/guide/)有每一步的详细说明。
 
-**关于**标签页提供了沙盒令牌（`blobswap`）辅助功能，适用于安装后的 App ID 与原始 App ID 不一致的情况。
+> 使用免费 Apple ID 时，侧载应用 7 天后过期，且同时最多只能有 3 个侧载应用处于可用状态。请在过期前刷新签名，不要删除应用。
 
-- `AirCardNext.tipa.entitlements` 保留自上游 Facet，用于 TrollStore 打包。CI 不使用该文件。
+## 使用方法
 
-## 测试
+1. 在**「社区」**标签页的 aircards.org 上挑选喜欢的卡面。
+2. 下载后选择 **Apply（应用）**，也可以改为保存到相册。
+3. 选择要更换的钱包卡片并确认替换。写入前会自动备份原始卡面。
+4. 如果新卡面尚未在钱包中显示，在「关于」页使用**刷新 SpringBoard**，然后重新打开钱包。
+5. 如需撤销更改，打开**「备份」**标签页，一键还原原始卡面。
 
-- `AirCardNextTests` 使用 XCTest 测试导航和下载策略。相关纯逻辑代码直接编译到测试包中。
-- `Tests/StatusBarArchiveTests.swift` 是来自上游的独立测试，不属于 XCTest 测试目标。可在 macOS 上执行以下命令运行：
+也可以从**「钱包」**标签页开始，扫描卡片并用相册中的图片替换卡面。
 
-      scripts/test-status-bar.sh
+## 社区
 
-## 本地化
+- 🌐 [aircards.org](https://aircards.org/) — 浏览、下载卡面，也可以分享自己的设计。
+- 💬 [Discord](https://discord.gg/tUfT4CRJmH) — 提问求助、交流使用心得、跟进应用更新。
+- 🎨 创作者计划 — 在 aircards.org 发布你的设计并获得销售分成；加入方式见 [aircards.org](https://aircards.org/) 上的创作者计划。
 
-- 英语（English）
-- 简体中文
-- 繁体中文（繁體中文）
+## 从源码构建
 
-## 许可证与上游项目
+从源码构建需要 Xcode 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。Xcode 项目由 `project.yml` 生成：
 
-AirCardNext 采用 GNU 通用公共许可证第 3 版（GPL-3.0）授权。详见 [LICENSE](LICENSE)。
+```bash
+brew install xcodegen
+xcodegen generate
+open AirCardNext.xcodeproj
+```
 
-本项目基于 [huami1314](https://github.com/huami1314) 开发的 [Facet v0.2.3](https://github.com/huami1314/Facet)。
+在 Xcode 中选择 `AirCardNext` Scheme。也可以通过命令行构建未签名的 Release 版本：
 
-第三方声明请参阅 [NOTICE.md](NOTICE.md)。
+```bash
+xcodebuild build \
+  -project AirCardNext.xcodeproj \
+  -scheme AirCardNext \
+  -configuration Release \
+  -sdk iphoneos \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+应用结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，CI、测试与签名说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（均为英文）。
 
 ## 已知限制
 
-- **语言：** 应用默认英文，不跟随系统语言。可在「关于 > Language」切换英文、简体中文、繁體中文；社区标签页会以所选语言打开 aircards.org。小组件跟随系统语言。
-- **Apple Pay：** `WKWebView` 中可能无法使用 Apple Pay。应用不注入任何脚本。Stripe 会回退到手动输入银行卡信息，部分 3DS 弹窗通过模态面板（Sheet）处理。
-- **安全区域：** 网站页头必须通过 `viewport-fit=cover` 和 `env(safe-area-inset-top)` 适配顶部安全区域，否则可能被状态栏或灵动岛遮挡。
-- **下载：** 下载需要附件响应、`download` 属性或 blob URL。应用不会拦截长按网页内嵌图片的操作。
-- **小组件：** 小组件需要 iOS 18+ 和正确的签名，在 iOS 16–17 上不可用。
-- **登录状态：** 网站会话仅依赖 Cookie。清除应用数据或重新安装应用会导致网站退出登录。
+- **系统更新** — iOS 更新可能使卡面替换失效，直到底层方法跟进。建议更新系统前先还原原始卡面。
+- **Apple 同步** — 钱包同步或重新添加卡片可能把已替换的卡面覆盖回银行设计，之后需要重新应用卡面。
+- **免费 Apple ID** — 侧载签名 7 天后过期，同时最多 3 个侧载应用可用。
+- **WebView 中的 Apple Pay** — 「社区」标签页的 WebView 中可能无法使用 Apple Pay，结账时会回退到手动输入银行卡信息。
+- **小组件** — 控制中心小组件需要 iOS 18 或更高版本及正确的签名，iOS 16–17 上不可用。
+- **登录 Cookie** — 社区登录状态保存在 WebView Cookie 中，清除应用数据或重新安装应用会导致网站退出登录。
+
+## 致谢
+
+AirCard Next 的钱包、备份与关于功能基于 huami1314 开发的 Facet v0.2.3，在 GPL-3.0 下使用，仅做少量修改。卡面替换依赖社区发现的 hotd0g 方法。感谢各位。AirCard Next 未获得 Facet 作者的背书。
+
+Facet：[github.com/huami1314/Facet](https://github.com/huami1314/Facet) · 第三方声明全文：[NOTICE.md](NOTICE.md)
+
+## 许可证
+
+AirCard Next 采用 GNU 通用公共许可证第 3 版（GPL-3.0）授权。许可证全文见 [LICENSE](LICENSE)，第三方声明见 [NOTICE.md](NOTICE.md)。
 
 ## 免责声明
 
-修改系统文件属于非官方操作。**请先备份设备，并自行承担相关风险。**
+AirCard Next 与 Apple 无关联。AirCard Next 与 Mak5er 早期的 AirCard 应用无关联。
 
-部分更改可能需要强制退出应用、注销并重新加载系统界面（Respring）或重启设备后才能生效。
+AirCard Next 改变的是本机显示的卡面，不改变你的卡片账户，也不影响支付方式。修改系统文件存在风险：**请先备份设备，并自行承担相关风险。**部分更改可能需要强制退出应用、注销并重新加载系统界面（Respring）或重启设备后才能生效。
 
 本软件依据 GPL-3.0 条款按原样提供，不附带任何担保。

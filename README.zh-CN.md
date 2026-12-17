@@ -45,7 +45,7 @@ AirCard Next 需要 iOS 16.0 或更高版本，控制中心小组件需要 iOS 1
 IPA 未签名，需要先签名并侧载才能运行。
 
 1. 从 aircards.org 的[安装指南](https://aircards.org/zh-CN/guide/#install)下载 AirCard Next 的 IPA。
-2. 使用 SideStore、AltStore 或 Sideloadly 侧载，或用 Xcode [从源码构建](#从源码构建)。根据所选方式的不同，首次配置侧载可能需要使用一次电脑。
+2. 用 Xcode 自签安装——在 Xcode 登录你的 Apple ID，连接 iPhone，在 Window → Devices and Simulators 中选中你的 iPhone、在 Installed Apps 处添加 IPA 签名安装；或使用 SideStore、AltStore、Sideloadly 侧载。根据所选方式的不同，首次配置侧载可能需要使用一次电脑。
 3. 如 iOS 提示，在设置中信任开发者证书并开启开发者模式，按提示重启。
 4. 打开 AirCard Next，越过欢迎页即可使用。[安装指南](https://aircards.org/zh-CN/guide/)有每一步的详细说明。
 

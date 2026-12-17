@@ -1,7 +1,5 @@
-<!-- TODO: add app screenshots here. The header icon is the current in-repo AppIcon asset, which NOTICE.md notes is still placeholder artwork awaiting replacement. -->
-
 <p align="center">
-  <img src="Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="128" alt="AirCard Next app icon">
+  <img src="docs/assets/logo.png" width="96" alt="AirCard Next logo">
 </p>
 
 <h1 align="center">AirCard Next</h1>
@@ -9,7 +7,7 @@
 <p align="center">Replace your Apple Wallet card art on iOS 16 – 27.3, with automatic backup and one-tap restore.</p>
 
 <p align="center">
-  English | <a href="README.zh-CN.md">简体中文</a>
+  English | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.de.md">Deutsch</a> | <a href="README.es.md">Español</a> | <a href="README.pt.md">Português</a>
 </p>
 
 <p align="center">
@@ -26,8 +24,6 @@
 
 AirCard Next requires iOS 16.0 or later, and Control Center widgets require iOS 18.0 or later. No jailbreak is required.
 
-Upstream Facet lists iOS 16.0–27.3 RC. Community reports say iOS 27.3 final and 27.4 beta 1 also work, but neither has been confirmed upstream yet — beta releases can break card-face replacement at any time.
-
 ## Features
 
 - **Community built in** — Browse [aircards.org](https://aircards.org/) in the Community tab, download a card face, and apply it to a Wallet card or save it to Photos without leaving the app.
@@ -38,16 +34,22 @@ Upstream Facet lists iOS 16.0–27.3 RC. Community reports say iOS 27.3 final an
 - **Three languages** — English, Simplified Chinese and Traditional Chinese are built in; English is the default, and you can switch in About.
 - **Your account stays in the web view** — Sign-in for the Community tab lives in WebView cookies, the native screens never read or display your website login state, and there is no native account system.
 
-Built on Facet — see [Credits](#credits) below.
-
 ## Install
 
-The IPA is unsigned, so it needs to be signed and sideloaded before it can run.
+The IPA is unsigned, so it needs to be signed before it can run.
 
-1. Download the AirCard Next IPA from the [install guide](https://aircards.org/en/guide/#install) on aircards.org.
-2. Sign and install it with Xcode — sign in to Xcode with your Apple ID, connect your iPhone, then sign and install the IPA from Window → Devices and Simulators (select your iPhone and add the IPA under Installed Apps) — or sideload it with SideStore, AltStore or Sideloadly. First-time sideloading setup may require a computer once, depending on the method you choose.
+1. Download the AirCard Next IPA from the [latest GitHub Release](https://github.com/aircards-org/aircard-next/releases/latest) (mirror: the [install guide](https://aircards.org/en/guide/#install) on aircards.org).
+2. Sign and install it with one of the two methods below.
 3. If iOS asks, trust the developer certificate in Settings and enable Developer Mode, then restart when prompted.
 4. Open AirCard Next and continue past the welcome screen. The [install guide](https://aircards.org/en/guide/) walks through each step in detail.
+
+**Method 1: Sign it yourself with Xcode**
+
+Sign in to Xcode with your Apple ID, connect your iPhone, then sign and install the IPA from Window → Devices and Simulators: select your iPhone and add the IPA under Installed Apps.
+
+**Method 2: Sideloading tools**
+
+Sideload the IPA with [SideStore](https://sidestore.io/), [AltStore](https://altstore.io/) or [Sideloadly](https://sideloadly.io/). First-time sideloading setup may require a computer once, depending on the method you choose.
 
 > With a free Apple ID, a sideloaded app expires after 7 days and at most 3 sideloaded apps can be active at once. Refresh the signature before it expires instead of deleting the app.
 
@@ -65,7 +67,6 @@ You can also start from the **Wallet** tab to scan your cards and replace a card
 
 - 🌐 [aircards.org](https://aircards.org/) — Browse and download card faces, and share your own designs.
 - 💬 [Discord](https://discord.gg/tUfT4CRJmH) — Ask questions, get help and follow app updates.
-- 🎨 Creator plan — Publish your designs on aircards.org and earn a share of each sale; see the creator plan on [aircards.org](https://aircards.org/) for how to join.
 
 ## Build from source
 
@@ -101,7 +102,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the app is put together
 
 ## Credits
 
-AirCard Next's Wallet, Backups and About features are based on Facet v0.2.3 by huami1314, used under GPL-3.0 with minimal modifications. Card-face replacement relies on the hotd0g method discovered by the community. Thank you. AirCard Next is not endorsed by the Facet authors.
+AirCard Next's Wallet, Backups and About features are based on Facet v0.2.3 by huami1314, used under GPL-3.0 with minimal modifications. Card-face replacement relies on the hotd0g method discovered by the community. Thank you.
 
 Facet: [github.com/huami1314/Facet](https://github.com/huami1314/Facet) · Full third-party notices: [NOTICE.md](NOTICE.md)
 

@@ -1,6 +1,6 @@
 // AirCard Next localization (based on Facet)
 "%d files" = "%d 个文件";
-"A toolbox for your iPhone" = "iPhone 多功能工具";
+"Your Wallet, your card art" = "你的钱包，你的卡面";
 "About" = "关于";
 "Access" = "通道";
 "Access uses the hotd0g sandbox escape: it forges a FileProvider bookmark that siriactionsd resolves, which issues a sandbox extension for the Wallet, preference and tone files. No App Group, no pairing file, no jailbreak." = "通道走 hotd0g 沙盒逃逸：伪造一个 FileProvider 书签让 siriactionsd 解析，由它签发沙盒扩展，拿到钱包、偏好和提示音文件的读写权限。不需要 App Group、配对文件或越狱。";
@@ -508,7 +508,7 @@
 "Saved to the app documents folder: %@" = "已保存到 App 的文稿文件夹：%@";
 "Downloaded card face ready. Choose a card to apply it." = "已下载的卡面已就绪，请选择要应用的卡片。";
 "Discard" = "丢弃";
-"Based on Facet by huami1314 (GPL-3.0)" = "基于 huami1314 的 Facet（GPL-3.0）";
+"Star us on GitHub" = "在 GitHub 上给我们点个 Star";
 "aircards.org" = "aircards.org";
 "Browse aircards.org, buy and download card faces, then apply them from the Wallet Card Face tool." = "浏览 aircards.org，购买并下载卡面，再到钱包卡面工具里应用。";
 "AirCard Next is based on Facet and released under the GNU GPL v3. Source is available in the repository above." = "AirCard Next 基于 Facet，以 GNU GPL v3 发布，源码见上方仓库。";

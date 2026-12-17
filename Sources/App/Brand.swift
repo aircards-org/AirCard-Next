@@ -14,6 +14,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 enum Brand {
     static let name = "AirCard Next"
     static let website = URL(string: "https://aircards.org/")!
+    static let gitHub = URL(string: "https://github.com/aircards-org/aircard-next")!
 
     /// Upstream project this app is based on (GPL-3.0). Kept for attribution
     /// in About; the tools and card-face logic come from Facet.

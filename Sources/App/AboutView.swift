@@ -16,24 +16,19 @@ struct AboutView: View {
                     BrandMark(size: 44)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(Brand.name).font(.headline)
-                        Text(L("A toolbox for your iPhone")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Your Wallet, your card art")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 6)
                 Link(destination: Brand.website) {
                     Label(L("aircards.org"), systemImage: "globe")
                 }
-                // AirCardNext: upstream attribution (GPL-3.0).
-                Link(destination: Brand.upstreamGitHub) {
+                Link(destination: Brand.gitHub) {
                     Label {
-                        Text(L("Based on Facet by huami1314 (GPL-3.0)"))
+                        Text(L("Star us on GitHub"))
                     } icon: {
-                        Image("GitHubMark")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 20, height: 20)
-                            .foregroundStyle(Color(uiColor: .label))
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(.yellow)
                     }
                 }
             }
@@ -99,8 +94,6 @@ struct AboutView: View {
         return VStack(spacing: 8) {
             Text("Version: \(Brand.version) (\(Brand.build))")
                 .foregroundStyle(.secondary)
-            Text("Based on \(Brand.upstreamName) by \(Brand.upstreamDeveloper)")
-                .foregroundStyle(.secondary.opacity(0.7))
             Text("© \(String(year)) AirCard Next contributors. GPL-3.0.")
                 .foregroundStyle(.secondary.opacity(0.5))
         }

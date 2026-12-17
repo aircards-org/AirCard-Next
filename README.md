@@ -12,7 +12,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-16.0%2B-blue" alt="iOS 16.0+">
-  <img src="https://img.shields.io/badge/version-0.2.2-green" alt="Version 0.2.2">
+  <img src="https://img.shields.io/badge/version-0.2.3-green" alt="Version 0.2.3">
   <img src="https://img.shields.io/badge/license-GPL--3.0-orange" alt="License GPL-3.0">
 </p>
 

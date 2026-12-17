@@ -1,6 +1,6 @@
 // AirCard Next localization (based on Facet)
 "%d files" = "%d files";
-"A toolbox for your iPhone" = "A toolbox for your iPhone";
+"Your Wallet, your card art" = "Your Wallet, your card art";
 "About" = "About";
 "Access" = "Access";
 "Access uses the hotd0g sandbox escape: it forges a FileProvider bookmark that siriactionsd resolves, which issues a sandbox extension for the Wallet, preference and tone files. No App Group, no pairing file, no jailbreak." = "Access uses the hotd0g sandbox escape: it forges a FileProvider bookmark that siriactionsd resolves, which issues a sandbox extension for the Wallet, preference and tone files. No App Group, no pairing file, no jailbreak.";
@@ -508,7 +508,7 @@
 "Saved to the app documents folder: %@" = "Saved to the app documents folder: %@";
 "Downloaded card face ready. Choose a card to apply it." = "Downloaded card face ready. Choose a card to apply it.";
 "Discard" = "Discard";
-"Based on Facet by huami1314 (GPL-3.0)" = "Based on Facet by huami1314 (GPL-3.0)";
+"Star us on GitHub" = "Star us on GitHub";
 "aircards.org" = "aircards.org";
 "Browse aircards.org, buy and download card faces, then apply them from the Wallet Card Face tool." = "Browse aircards.org, buy and download card faces, then apply them from the Wallet Card Face tool.";
 "AirCard Next is based on Facet and released under the GNU GPL v3. Source is available in the repository above." = "AirCard Next is based on Facet and released under the GNU GPL v3. Source is available in the repository above.";

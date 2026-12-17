@@ -1,7 +1,5 @@
-<!-- TODO: 在此处补应用截图。页头图标为仓库内现有 AppIcon 资产，NOTICE.md 注明其仍为待替换的占位图。 -->
-
 <p align="center">
-  <img src="Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="128" alt="AirCard Next 应用图标">
+  <img src="docs/assets/logo.png" width="96" alt="AirCard Next 标志">
 </p>
 
 <h1 align="center">AirCard Next</h1>
@@ -9,7 +7,7 @@
 <p align="center">在 iOS 16 – 27.3 上替换 Apple 钱包卡面，自动备份，一键还原。</p>
 
 <p align="center">
-  <a href="README.md">English</a> | 简体中文
+  <a href="README.md">English</a> | 简体中文 | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.de.md">Deutsch</a> | <a href="README.es.md">Español</a> | <a href="README.pt.md">Português</a>
 </p>
 
 <p align="center">
@@ -26,8 +24,6 @@
 
 AirCard Next 需要 iOS 16.0 或更高版本，控制中心小组件需要 iOS 18.0 或更高版本。无需越狱。
 
-上游 Facet 标注的兼容范围为 iOS 16.0–27.3 RC。社区反馈 iOS 27.3 正式版与 27.4 beta 1 也可使用，但两者尚未得到上游确认——测试版随时可能使卡面替换失效。
-
 ## 功能
 
 - **内置社区** — 在「社区」标签页浏览 [aircards.org](https://aircards.org/)，下载卡面后可直接应用到钱包卡片或保存到相册，无需离开应用。
@@ -38,16 +34,22 @@ AirCard Next 需要 iOS 16.0 或更高版本，控制中心小组件需要 iOS 1
 - **三语界面** — 内置英文、简体中文与繁體中文，默认英文，可在「关于」页切换。
 - **账号只留在 WebView** — 「社区」标签页的登录状态保存在 WebView Cookie 中，原生界面不会读取或显示网站登录状态，也没有原生账号系统。
 
-基于 Facet 构建——见下方[「致谢」](#致谢)。
-
 ## 安装
 
-IPA 未签名，需要先签名并侧载才能运行。
+IPA 未签名，需要先签名才能运行。
 
-1. 从 aircards.org 的[安装指南](https://aircards.org/zh-CN/guide/#install)下载 AirCard Next 的 IPA。
-2. 用 Xcode 自签安装——在 Xcode 登录你的 Apple ID，连接 iPhone，在 Window → Devices and Simulators 中选中你的 iPhone、在 Installed Apps 处添加 IPA 签名安装；或使用 SideStore、AltStore、Sideloadly 侧载。根据所选方式的不同，首次配置侧载可能需要使用一次电脑。
+1. 从 [GitHub 最新 Release](https://github.com/aircards-org/aircard-next/releases/latest) 下载 AirCard Next 的 IPA（备用：aircards.org 的[安装指南](https://aircards.org/zh-CN/guide/#install)）。
+2. 用下面两种方式之一签名安装。
 3. 如 iOS 提示，在设置中信任开发者证书并开启开发者模式，按提示重启。
 4. 打开 AirCard Next，越过欢迎页即可使用。[安装指南](https://aircards.org/zh-CN/guide/)有每一步的详细说明。
+
+**方式一：Xcode 自签**
+
+在 Xcode 登录你的 Apple ID，连接 iPhone，在 Window → Devices and Simulators 中选中你的 iPhone，在 Installed Apps 处添加 IPA 签名安装。
+
+**方式二：侧载工具**
+
+使用 [SideStore](https://sidestore.io/)、[AltStore](https://altstore.io/) 或 [Sideloadly](https://sideloadly.io/) 侧载 IPA。根据所选方式的不同，首次配置侧载可能需要使用一次电脑。
 
 > 使用免费 Apple ID 时，侧载应用 7 天后过期，且同时最多只能有 3 个侧载应用处于可用状态。请在过期前刷新签名，不要删除应用。
 
@@ -65,7 +67,6 @@ IPA 未签名，需要先签名并侧载才能运行。
 
 - 🌐 [aircards.org](https://aircards.org/) — 浏览、下载卡面，也可以分享自己的设计。
 - 💬 [Discord](https://discord.gg/tUfT4CRJmH) — 提问求助、交流使用心得、跟进应用更新。
-- 🎨 创作者计划 — 在 aircards.org 发布你的设计并获得销售分成；加入方式见 [aircards.org](https://aircards.org/) 上的创作者计划。
 
 ## 从源码构建
 
@@ -101,7 +102,7 @@ xcodebuild build \
 
 ## 致谢
 
-AirCard Next 的钱包、备份与关于功能基于 huami1314 开发的 Facet v0.2.3，在 GPL-3.0 下使用，仅做少量修改。卡面替换依赖社区发现的 hotd0g 方法。感谢各位。AirCard Next 未获得 Facet 作者的背书。
+AirCard Next 的钱包、备份与关于功能基于 huami1314 开发的 Facet v0.2.3，在 GPL-3.0 下使用，仅做少量修改。卡面替换依赖社区发现的 hotd0g 方法。感谢各位。
 
 Facet：[github.com/huami1314/Facet](https://github.com/huami1314/Facet) · 第三方声明全文：[NOTICE.md](NOTICE.md)
 

@@ -39,4 +39,5 @@ struct BackupEntry: Identifiable, Hashable {
     let createdAt: Date
     let fileCount: Int
     let direction: String     // flash / restore
+    var thumbnailData: Data? = nil   // backed-up card artwork, for the backup list icon
 }

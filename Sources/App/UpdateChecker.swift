@@ -23,6 +23,8 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var checking = false
     /// True after a manual check that found nothing newer.
     @Published private(set) var upToDate = false
+    /// True after a manual check that failed (offline, rate-limited, ...).
+    @Published private(set) var checkFailed = false
 
     private let defaults = UserDefaults.standard
     private let lastCheckKey = "AirCardNext.updateLastCheck"
@@ -43,13 +45,19 @@ final class UpdateChecker: ObservableObject {
     /// Manual check from About; ignores the throttle.
     func checkNow() async {
         upToDate = false
-        await check()
-        if available == nil { upToDate = true }
+        checkFailed = false
+        let succeeded = await check()
+        if succeeded {
+            upToDate = available == nil
+        } else {
+            checkFailed = true
+        }
     }
 
     func dismiss(_ release: Release) {
+        // Keep `available` so About keeps showing the update (red dot);
+        // only the launch alert is suppressed for this version.
         defaults.set(release.version, forKey: dismissedKey)
-        if available == release { available = nil }
     }
 
     /// Whether the launch alert should show for the found release.
@@ -58,11 +66,12 @@ final class UpdateChecker: ObservableObject {
         return defaults.string(forKey: dismissedKey) != available.version
     }
 
-    private func check() async {
-        guard !checking else { return }
+    /// Returns true only when GitHub answered with a usable release.
+    @discardableResult
+    private func check() async -> Bool {
+        guard !checking else { return false }
         checking = true
         defer { checking = false }
-        defaults.set(Date(), forKey: lastCheckKey)
 
         var request = URLRequest(
             url: URL(string: "https://api.github.com/repos/aircards-org/aircard-next/releases/latest")!,
@@ -75,12 +84,15 @@ final class UpdateChecker: ObservableObject {
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String,
               let page = (json["html_url"] as? String).flatMap(URL.init(string:))
-        else { return }  // silent: offline, rate-limited, or no release yet
+        else { return false }  // silent: offline, rate-limited, or no release yet
+
+        defaults.set(Date(), forKey: lastCheckKey)
 
         let latest = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         available = Self.isNewer(latest, than: Brand.version)
             ? Release(version: latest, url: page)
             : nil
+        return true
     }
 
     /// Numeric dotted-version comparison ("0.2.10" > "0.2.9").

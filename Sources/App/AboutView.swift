@@ -55,9 +55,13 @@ struct AboutView: View {
             Section {
                 if let release = updates.available {
                     Link(destination: release.url) {
-                        Label(
-                            String(format: L("Update available: %@"), release.version),
-                            systemImage: "arrow.down.circle.fill")
+                        HStack {
+                            Label(
+                                String(format: L("Update available: %@"), release.version),
+                                systemImage: "arrow.down.circle.fill")
+                            Spacer()
+                            Circle().fill(.red).frame(width: 8, height: 8)
+                        }
                     }
                 }
                 Button {
@@ -68,8 +72,13 @@ struct AboutView: View {
                         Spacer()
                         if updates.checking {
                             ProgressView()
+                        } else if updates.checkFailed {
+                            Text(L("Update check failed")).foregroundStyle(.secondary)
                         } else if updates.upToDate {
                             Text(L("Up to date")).foregroundStyle(.secondary)
+                        }
+                        if updates.available != nil {
+                            Circle().fill(.red).frame(width: 8, height: 8)
                         }
                     }
                 }

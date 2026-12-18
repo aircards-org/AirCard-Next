@@ -12,6 +12,8 @@ struct RootView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var language: LanguageManager
     @AppStorage("Facet.acceptedWelcome.v2") private var acceptedWelcome = false
+    @ObservedObject private var updates = UpdateChecker.shared
+    @Environment(\.openURL) private var openURL
     @State private var tab = 3
 
     var body: some View {
@@ -38,6 +40,28 @@ struct RootView: View {
         .id(language.current)
         .environment(\.locale, language.current.locale)
         .task { await model.bootstrap() }
+        .task { await updates.checkIfDue() }
+        .alert(
+            L("Update Available"),
+            isPresented: Binding(
+                get: { updates.shouldAnnounce },
+                set: { if !$0, let release = updates.available { updates.dismiss(release) } })
+        ) {
+            if let release = updates.available {
+                Button(L("Download")) {
+                    openURL(release.url)
+                    updates.dismiss(release)
+                }
+            }
+            Button(L("Later"), role: .cancel) {
+                if let release = updates.available { updates.dismiss(release) }
+            }
+        } message: {
+            if let release = updates.available {
+                Text(String(format: L("AirCard Next %@ is available. Download the new IPA and reinstall, or update from the AltStore/SideStore source."),
+                            release.version))
+            }
+        }
         .sheet(isPresented: Binding(get: { !acceptedWelcome }, set: { _ in })) {
             WelcomeView { acceptedWelcome = true }
         }

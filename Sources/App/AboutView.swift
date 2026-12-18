@@ -8,6 +8,7 @@ import SwiftUI
 struct AboutView: View {
     @EnvironmentObject private var language: LanguageManager
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         List {
@@ -49,6 +50,32 @@ struct AboutView: View {
             Section {
                 LabeledContent(L("Supported OS"), value: Brand.osRange)
                 LabeledContent("iOS", value: UIDevice.current.systemVersion)
+            }
+
+            Section {
+                if let release = updates.available {
+                    Link(destination: release.url) {
+                        Label(
+                            String(format: L("Update available: %@"), release.version),
+                            systemImage: "arrow.down.circle.fill")
+                    }
+                }
+                Button {
+                    Task { await updates.checkNow() }
+                } label: {
+                    HStack {
+                        Label(L("Check for Updates"), systemImage: "arrow.triangle.2.circlepath")
+                        Spacer()
+                        if updates.checking {
+                            ProgressView()
+                        } else if updates.upToDate {
+                            Text(L("Up to date")).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .disabled(updates.checking)
+            } footer: {
+                Text(L("AltStore/SideStore users can also update from the official source."))
             }
 
             Section {

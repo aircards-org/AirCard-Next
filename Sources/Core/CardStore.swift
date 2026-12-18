@@ -20,7 +20,7 @@ enum CardStoreError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .lease(let s): return L("Could not obtain a lease: ") + s
+        case .lease(let s): return L("Could not obtain a lease: ") + s + "\n" + L("If you signed the app yourself, its Bundle ID must match your provisioning profile's App ID (or use a wildcard profile). Reinstalling via AltStore/SideStore, or pasting a sandbox token in About, also fixes this.")
         case .list(let s): return L("Could not list cards: ") + s
         case .io(let s): return L("Read/write failed: ") + s
         case .noCards: return L("No .pkpass found in the Passes directory")
@@ -308,12 +308,25 @@ final class CardStore {
             let manifestPath = basePath + "/" + name + "/manifest.json"
             guard let data = (try? Hotd0g.readOptional(manifestPath)) ?? nil,
                   let manifest = try? JSONDecoder().decode(BackupManifest.self, from: data) else { continue }
+            // Thumbnail: the backed-up artwork itself (prefer the combined
+            // background, smallest first to keep the list light).
+            let thumbNames = ["cardBackgroundCombined@2x.png", "cardBackgroundCombined.png",
+                              "cardBackgroundCombined@3x.png", "background@2x.png",
+                              "background.png", "background@3x.png"]
+            var thumb: Data? = nil
+            for want in thumbNames where thumb == nil {
+                if let e = manifest.entries.first(where: { $0.kind == "skin" && $0.existed && $0.target == want }),
+                   let storage = e.storage {
+                    thumb = (try? Hotd0g.readOptional(basePath + "/" + name + "/files/" + storage)) ?? nil
+                }
+            }
             out.append(BackupEntry(id: manifest.id,
                                    cardID: manifest.cardID,
                                    cardName: manifest.cardName,
                                    createdAt: Date(timeIntervalSince1970: manifest.createdAt),
                                    fileCount: manifest.entries.filter { $0.existed }.count,
-                                   direction: manifest.direction))
+                                   direction: manifest.direction,
+                                   thumbnailData: thumb))
         }
         return out.sorted { $0.createdAt > $1.createdAt }
     }

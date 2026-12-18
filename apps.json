@@ -18,12 +18,30 @@
       "localizedDescription": "Replace your Apple Wallet card art on iOS 16.0-27.3 RC, with automatic backup and one-tap restore. The Aircards card-face community is built in: browse, download and apply card art without leaving the app. No jailbreak required. With a free Apple ID the app expires after 7 days; refresh it in AltStore/SideStore instead of deleting it.",
       "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/logo.png",
       "tintColor": "000000",
-      "screenshotURLs": [
-        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/community.jpg",
-        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/wallet.jpg",
-        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/backups.jpg",
-        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/about.jpg"
-      ],
+      "screenshots": {
+        "iphone": [
+          {
+            "imageURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/community.jpg",
+            "width": 700,
+            "height": 1515
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/wallet.jpg",
+            "width": 700,
+            "height": 1513
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/backups.jpg",
+            "width": 700,
+            "height": 1513
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/about.jpg",
+            "width": 700,
+            "height": 1515
+          }
+        ]
+      },
       "versions": [
         {
           "version": "0.2.4",

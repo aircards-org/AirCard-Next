@@ -520,4 +520,11 @@
 
 "Back" = "返回";
 
-"If you signed the app yourself, its Bundle ID must match your provisioning profile's App ID (or use a wildcard profile). Reinstalling via AltStore/SideStore, or pasting a sandbox token in About, also fixes this." = "如果你是自己签名的，App 的 Bundle ID 必须和描述文件的 App ID 一致（或用通配描述文件）。改用 AltStore/SideStore 安装，或在「关于」里粘贴沙盒 token，也能解决。";
+"Check for Updates" = "检查更新";
+"Update available: %@" = "有新版本：%@";
+"Up to date" = "已是最新";
+"AltStore/SideStore users can also update from the official source." = "AltStore/SideStore 用户也可从官方源更新。";
+"Update Available" = "有新版本";
+"AirCard Next %@ is available. Download the new IPA and reinstall, or update from the AltStore/SideStore source." = "AirCard Next %@ 已发布。下载新 IPA 重装，或从 AltStore/SideStore 官方源更新。";
+"Download" = "下载";
+"Later" = "以后再说";

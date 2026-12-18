@@ -516,3 +516,12 @@
 "This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches org.aircards.next." = "This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches org.aircards.next.";
 "Custom artwork" = "Custom artwork";
 "Back" = "Back";
+
+"Check for Updates" = "Check for Updates";
+"Update available: %@" = "Update available: %@";
+"Up to date" = "Up to date";
+"AltStore/SideStore users can also update from the official source." = "AltStore/SideStore users can also update from the official source.";
+"Update Available" = "Update Available";
+"AirCard Next %@ is available. Download the new IPA and reinstall, or update from the AltStore/SideStore source." = "AirCard Next %@ is available. Download the new IPA and reinstall, or update from the AltStore/SideStore source.";
+"Download" = "Download";
+"Later" = "Later";

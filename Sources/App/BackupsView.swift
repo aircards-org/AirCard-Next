@@ -329,20 +329,21 @@ struct BackupRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Group {
-                if let data = entry.thumbnailData, let ui = UIImage(data: data) {
-                    Image(uiImage: ui)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(systemName: entry.direction == "flash" ? "creditcard" : "arrow.uturn.backward")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.primary)
-                }
+            // No glass surface over the artwork: on iOS 26 glassEffect would
+            // blur/tint the thumbnail itself.
+            if let data = entry.thumbnailData, let ui = UIImage(data: data) {
+                Image(uiImage: ui)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 48, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } else {
+                Image(systemName: entry.direction == "flash" ? "creditcard" : "arrow.uturn.backward")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .frame(width: 48, height: 30)
+                    .facetGlassSurface(cornerRadius: 6)
             }
-            .frame(width: 48, height: 30)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            .facetGlassSurface(cornerRadius: 6)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.cardName)
                     .font(.subheadline.weight(.medium))

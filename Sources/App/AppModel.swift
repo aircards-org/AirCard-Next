@@ -297,8 +297,10 @@ final class AppModel: ObservableObject {
     }
 
     func deleteBackup(_ entry: BackupEntry) {
-        CardStore.shared.deleteBackup(backupID: entry.id)
-        backups = CardStore.shared.backups()
+        // backups() reads manifests + thumbnails from disk; keep it off the
+        // main thread like rescan does.
+        backups.removeAll { $0.id == entry.id }
+        Task.detached { CardStore.shared.deleteBackup(backupID: entry.id) }
     }
 
     func runDiagnostics() async {

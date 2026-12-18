@@ -31,6 +31,7 @@ struct RootView: View {
                 .tag(1)
             NavigationStack { AboutView() }
                 .tabItem { Label(L("About"), systemImage: "info.circle") }
+                .badge(updates.available == nil ? nil : Text("●"))
                 .tag(2)
         }
         .tint(.blue)

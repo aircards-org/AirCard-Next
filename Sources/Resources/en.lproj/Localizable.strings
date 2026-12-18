@@ -515,3 +515,4 @@
 "Paste a sandbox token copied from YangJiiii/blobswap (hotd0g helper) so AirCard Next can run with any Bundle ID without needing the exact profile App ID." = "Paste a sandbox token copied from YangJiiii/blobswap (hotd0g helper) so AirCard Next can run with any Bundle ID without needing the exact profile App ID.";
 "This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches org.aircards.next." = "This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches org.aircards.next.";
 "Custom artwork" = "Custom artwork";
+"Back" = "Back";

@@ -57,16 +57,31 @@ final class NavigationPolicyTests: XCTestCase {
         )
     }
 
-    func testBlankTargetOnExternalHostOpensPopup() {
+    func testBlankTargetOnExternalHostOpensInSafari() {
+        // User-tapped external _blank links go to Safari instead of
+        // spawning a new WKWebView popup per tap.
         XCTAssertEqual(
             decision("https://example.com/", targetFrameIsNil: true),
-            .popup
+            .openInSafari
         )
 
         XCTAssertEqual(
             decision(
                 "https://checkout.stripe.com/pay",
                 targetFrameIsNil: true
+            ),
+            .openInSafari
+        )
+    }
+
+    func testScriptWindowOpenOnExternalHostOpensPopup() {
+        // window.open (not link-activated) keeps the real popup so
+        // opener/close dependent flows keep working.
+        XCTAssertEqual(
+            decision(
+                "https://example.com/",
+                targetFrameIsNil: true,
+                isLinkActivated: false
             ),
             .popup
         )
@@ -80,7 +95,7 @@ final class NavigationPolicyTests: XCTestCase {
         ] {
             XCTAssertEqual(
                 decision(url, targetFrameIsNil: true),
-                .popup,
+                .openInSafari,
                 url
             )
         }
@@ -202,6 +217,7 @@ final class NavigationPolicyTests: XCTestCase {
         _ string: String,
         isMainFrame: Bool = true,
         targetFrameIsNil: Bool = false,
+        isLinkActivated: Bool = true,
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> NavigationPolicy.Decision {
@@ -213,7 +229,8 @@ final class NavigationPolicyTests: XCTestCase {
         return NavigationPolicy.decide(
             url: url,
             isMainFrame: isMainFrame,
-            targetFrameIsNil: targetFrameIsNil
+            targetFrameIsNil: targetFrameIsNil,
+            isLinkActivated: isLinkActivated
         )
     }
 }

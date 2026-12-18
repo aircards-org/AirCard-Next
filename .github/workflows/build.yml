@@ -1,8 +1,18 @@
 name: Build
 
 on:
+  # Branch pushes only: tag pushes are handled by release.yml alone.
+  # (Plain `push:` also fired on tags, duplicating the release build.)
   push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:

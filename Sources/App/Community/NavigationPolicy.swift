@@ -7,6 +7,10 @@ enum NavigationPolicy {
         case allow
         case loadInMain
         case popup
+        /// Ordinary external link tapped by the user (target=_blank):
+        /// hand it to SFSafariViewController instead of spawning a
+        /// new WKWebView popup for every tap.
+        case openInSafari
         case openExternalDirect
         case openExternalConfirm
         case cancel
@@ -15,7 +19,8 @@ enum NavigationPolicy {
     static func decide(
         url: URL?,
         isMainFrame: Bool,
-        targetFrameIsNil: Bool
+        targetFrameIsNil: Bool,
+        isLinkActivated: Bool = true
     ) -> Decision {
         guard let url, let scheme = url.scheme?.lowercased() else {
             return .cancel
@@ -47,9 +52,15 @@ enum NavigationPolicy {
             }
 
             if targetFrameIsNil {
-                return matches(host, domain: "aircards.org")
-                    ? .loadInMain
-                    : .popup
+                if matches(host, domain: "aircards.org") {
+                    return .loadInMain
+                }
+                // A user-tapped external _blank link (GitHub, Discord,
+                // docs...) does not need a new WKWebView: Safari owns
+                // its process and releases it on close. Script-driven
+                // window.open keeps the real popup path so flows that
+                // rely on window.opener / window.close still work.
+                return isLinkActivated ? .openInSafari : .popup
             }
 
             // Checkout and payment authentication may navigate to arbitrary hosts.

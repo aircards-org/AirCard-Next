@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import SafariServices
 import SwiftUI
 import WebKit
 import UIKit
@@ -74,6 +75,47 @@ private struct PopupWebView: Identifiable {
     let webView: WKWebView
 }
 
+private struct SafariItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// High-frequency loading state, isolated from CommunityWebStore so
+/// progress ticks only re-render the thin progress bar instead of the
+/// whole Community tab (web view, overlays, alerts, sheets).
+private final class CommunityLoadingState: ObservableObject {
+    @Published private(set) var progress: Double = 0
+    @Published private(set) var isLoading = false
+
+    func setProgress(_ value: Double) {
+        // Coalesce KVO ticks: publish only meaningful changes.
+        if value == 0 || value == 1 || value < progress
+            || abs(value - progress) >= 0.02 {
+            progress = value
+        }
+    }
+
+    func setLoading(_ value: Bool) {
+        if value != isLoading {
+            isLoading = value
+        }
+    }
+}
+
+/// Back-navigation availability, isolated like CommunityLoadingState:
+/// only the floating back button observes it, so canGoBack flips
+/// never re-render the whole Community tab. Changes are de-duplicated
+/// before publishing (KVO can fire repeatedly during a navigation).
+private final class CommunityNavigationState: ObservableObject {
+    @Published private(set) var canGoBack = false
+
+    func setCanGoBack(_ value: Bool) {
+        if value != canGoBack {
+            canGoBack = value
+        }
+    }
+}
+
 private struct ShareItem: Identifiable {
     let id = UUID()
     let url: URL
@@ -83,13 +125,14 @@ private struct ShareItem: Identifiable {
 
 /// Main-thread-only owner of the persistent community web view and its delegates.
 private final class CommunityWebStore: NSObject, ObservableObject {
-    @Published var progress: Double = 0
-    @Published var isLoading = false
+    let loadingState = CommunityLoadingState()
+    let navigationState = CommunityNavigationState()
     @Published var hasCommitted = false
     @Published var errorMessage: String?
     @Published var isDownloading = false
     @Published var alert: CommunityAlert?
     @Published var popup: PopupWebView?
+    @Published var safariItem: SafariItem?
     @Published var shareItem: ShareItem?
 
     let webView: WKWebView
@@ -118,6 +161,8 @@ private final class CommunityWebStore: NSObject, ObservableObject {
         configuration.websiteDataStore = WKWebsiteDataStore.default()
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = .all
+        configuration.dataDetectorTypes = []
         configuration.applicationNameForUserAgent = "AirCardNext/\(Brand.version)"
 
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -130,6 +175,8 @@ private final class CommunityWebStore: NSObject, ObservableObject {
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.underPageBackgroundColor = .systemBackground
+        webView.scrollView.backgroundColor = .systemBackground
 
         #if DEBUG
         if #available(iOS 16.4, *) {
@@ -150,17 +197,50 @@ private final class CommunityWebStore: NSObject, ObservableObject {
                 \.estimatedProgress,
                 options: [.initial, .new]
             ) { [weak self] webView, _ in
-                self?.progress = webView.estimatedProgress
+                self?.loadingState.setProgress(webView.estimatedProgress)
             },
             webView.observe(
                 \.isLoading,
                 options: [.initial, .new]
             ) { [weak self] webView, _ in
-                self?.isLoading = webView.isLoading
+                self?.loadingState.setLoading(webView.isLoading)
+            },
+            webView.observe(
+                \.canGoBack,
+                options: [.initial, .new]
+            ) { [weak self] webView, _ in
+                self?.navigationState.setCanGoBack(webView.canGoBack)
             }
         ]
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(memoryWarning),
+            name: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil
+        )
+
         webView.load(startRequest)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    /// Single popup slot: always tear the popup web view down the
+    /// same way so its WebContent process can be released promptly.
+    func closePopup() {
+        guard let popup = popup else { return }
+        self.popup = nil
+        popup.webView.stopLoading()
+        popup.webView.navigationDelegate = nil
+        popup.webView.uiDelegate = nil
+    }
+
+    @objc private func memoryWarning() {
+        // The main web view is left alone; WebKit evicts its own
+        // caches under pressure. Extra web views go first.
+        closePopup()
     }
 
     func retry() {
@@ -176,6 +256,12 @@ private final class CommunityWebStore: NSObject, ObservableObject {
 
     @objc func refreshChanged() {
         retry()
+    }
+
+    func goBack() {
+        if webView.canGoBack {
+            webView.goBack()
+        }
     }
 }
 
@@ -211,16 +297,30 @@ private final class CommunityWebCoordinator: NSObject,
         let decision = NavigationPolicy.decide(
             url: request.url,
             isMainFrame: navigationAction.targetFrame?.isMainFrame ?? true,
-            targetFrameIsNil: navigationAction.targetFrame == nil
+            targetFrameIsNil: navigationAction.targetFrame == nil,
+            isLinkActivated: navigationAction.navigationType == .linkActivated
         )
 
         switch decision {
         case .allow, .popup:
             decisionHandler(.allow)
 
+        case .openInSafari:
+            decisionHandler(.cancel)
+
+            if webView !== store?.webView {
+                // Already inside a popup: navigate it in place rather
+                // than stacking a Safari sheet over the popup sheet.
+                webView.load(request)
+            } else if let url = request.url {
+                store?.safariItem = SafariItem(url: url)
+            }
+
         case .loadInMain:
             decisionHandler(.cancel)
-            store?.webView.load(request)
+            // From the main web view this is the same view; from a
+            // popup, load in the popup instead of behind its sheet.
+            webView.load(request)
 
         case .openExternalDirect:
             decisionHandler(.cancel)
@@ -450,11 +550,21 @@ private final class CommunityWebCoordinator: NSObject,
         let decision = NavigationPolicy.decide(
             url: navigationAction.request.url,
             isMainFrame: navigationAction.targetFrame?.isMainFrame ?? true,
-            targetFrameIsNil: navigationAction.targetFrame == nil
+            targetFrameIsNil: navigationAction.targetFrame == nil,
+            isLinkActivated: navigationAction.navigationType == .linkActivated
         )
 
-        if decision == .loadInMain {
-            store.webView.load(navigationAction.request)
+        if decision == .loadInMain || webView !== store.webView {
+            // Never replace a presented popup with a new web view:
+            // a _blank tap inside the popup navigates the popup.
+            webView.load(navigationAction.request)
+            return nil
+        }
+
+        if decision == .openInSafari {
+            if let url = navigationAction.request.url {
+                store.safariItem = SafariItem(url: url)
+            }
             return nil
         }
 
@@ -479,7 +589,7 @@ private final class CommunityWebCoordinator: NSObject,
 
     func webViewDidClose(_ webView: WKWebView) {
         if webView === store?.popup?.webView {
-            store?.popup = nil
+            store?.closePopup()
         }
     }
 
@@ -673,12 +783,14 @@ struct CommunityView: View {
                 errorOverlay(error)
             }
 
-            if store.isLoading && store.progress < 1 {
-                loadingProgress
-            }
+            LoadingProgressBar(state: store.loadingState)
 
             if store.isDownloading {
                 downloadingOverlay
+            }
+
+            FloatingBackButton(state: store.navigationState) {
+                store.goBack()
             }
         }
         .alert(
@@ -690,13 +802,14 @@ struct CommunityView: View {
         } message: { item in
             Text(item.message)
         }
-        .sheet(item: $store.popup) { popup in
+        .sheet(item: $store.popup, onDismiss: { store.closePopup() }) { popup in
             ZStack(alignment: .topTrailing) {
-                WebViewRepresentable(webView: popup.webView)
+                PopupWebViewRepresentable(webView: popup.webView)
+                    .id(ObjectIdentifier(popup.webView))
                     .ignoresSafeArea(.container, edges: .top)
 
                 Button {
-                    store.popup = nil
+                    store.closePopup()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
@@ -705,6 +818,10 @@ struct CommunityView: View {
                 .padding()
             }
             .presentationDetents([.large])
+        }
+        .sheet(item: $store.safariItem) { item in
+            SafariView(url: item.url)
+                .ignoresSafeArea(.container, edges: .bottom)
         }
         .sheet(item: $store.shareItem) { item in
             ActivityView(activityItems: [item.url])
@@ -750,16 +867,6 @@ struct CommunityView: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 32)
         }
-    }
-
-    private var loadingProgress: some View {
-        VStack(spacing: 0) {
-            ProgressView(value: store.progress)
-                .progressViewStyle(.linear)
-
-            Spacer()
-        }
-        .allowsHitTesting(false)
     }
 
     private var downloadingOverlay: some View {
@@ -867,6 +974,176 @@ private struct WebViewRepresentable: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+
+/// Only this view observes the high-frequency loading state.
+private struct LoadingProgressBar: View {
+    @ObservedObject var state: CommunityLoadingState
+
+    var body: some View {
+        if state.isLoading && state.progress < 1 {
+            VStack(spacing: 0) {
+                ProgressView(value: state.progress)
+                    .progressViewStyle(.linear)
+
+                Spacer()
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+/// Floating back button: the Community tab has no native nav bar
+/// (the website owns the header), so without this the only way back
+/// is the edge-swipe gesture, which new users don't discover.
+/// Default bottom-leading keeps it clear of the site header and
+/// above the tab bar (the tab bar owns the bottom safe-area
+/// inset), within thumb reach. Draggable: on release it snaps to
+/// the nearest horizontal edge (edge-docking keeps it out of the
+/// content's way and predictable, unlike free placement) and the
+/// docked edge + vertical position persist across launches.
+/// Only this view observes the navigation state.
+private struct FloatingBackButton: View {
+    @ObservedObject var state: CommunityNavigationState
+    let action: () -> Void
+
+    /// Docked edge: true = trailing, false = leading.
+    @AppStorage("communityBackButtonTrailingEdge")
+    private var trailingEdge = false
+    /// Vertical center as a fraction of the container height, so
+    /// the spot survives rotation / different screen sizes.
+    /// Negative means "not placed yet" -> default bottom.
+    @AppStorage("communityBackButtonVerticalFraction")
+    private var verticalFraction = -1.0
+
+    @State private var dragTranslation: CGSize = .zero
+    @State private var isDragging = false
+
+    private let diameter: CGFloat = 44
+    private let margin: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { geometry in
+            if state.canGoBack {
+                let docked = dockedCenter(in: geometry.size)
+                let center = CGPoint(
+                    x: docked.x + dragTranslation.width,
+                    y: docked.y + dragTranslation.height
+                )
+
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: diameter, height: diameter)
+                    .background(.regularMaterial, in: Circle())
+                    .shadow(
+                        color: .black.opacity(0.18),
+                        radius: 6,
+                        y: 2
+                    )
+                    .scaleEffect(isDragging ? 1.1 : 1)
+                    .position(center)
+                    .transition(.opacity)
+                    // Tap vs drag: the drag gesture needs 10pt of
+                    // travel before it engages, so a plain tap
+                    // still goes back and a drag never fires it.
+                    .onTapGesture { action() }
+                    .gesture(
+                        DragGesture(minimumDistance: 10)
+                            .onChanged { value in
+                                isDragging = true
+                                dragTranslation = value.translation
+                            }
+                            .onEnded { value in
+                                let end = CGPoint(
+                                    x: docked.x + value.translation.width,
+                                    y: docked.y + value.translation.height
+                                )
+                                // Snap to the nearest horizontal
+                                // edge; clamp vertically inside the
+                                // safe-area container so the button
+                                // never hides under the tab bar or
+                                // off-screen.
+                                trailingEdge =
+                                    end.x > geometry.size.width / 2
+                                let clampedY = min(
+                                    max(end.y, margin + diameter / 2),
+                                    geometry.size.height
+                                        - margin - diameter / 2
+                                )
+                                verticalFraction =
+                                    Double(clampedY / geometry.size.height)
+                                withAnimation(
+                                    .spring(
+                                        response: 0.3,
+                                        dampingFraction: 0.8
+                                    )
+                                ) {
+                                    dragTranslation = .zero
+                                    isDragging = false
+                                }
+                            }
+                    )
+                    .accessibilityLabel(L("Back"))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { action() }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: state.canGoBack)
+        // The GeometryReader fills the tab; never let it swallow
+        // touches meant for the web view while hidden.
+        .allowsHitTesting(state.canGoBack)
+    }
+
+    private func dockedCenter(in size: CGSize) -> CGPoint {
+        let x = trailingEdge
+            ? size.width - margin - diameter / 2
+            : margin + diameter / 2
+        let y: CGFloat
+        if verticalFraction < 0 {
+            y = size.height - margin - diameter / 2
+        } else {
+            y = min(
+                max(
+                    CGFloat(verticalFraction) * size.height,
+                    margin + diameter / 2
+                ),
+                size.height - margin - diameter / 2
+            )
+        }
+        return CGPoint(x: x, y: y)
+    }
+}
+
+/// Popup host with teardown: when the sheet goes away the web view
+/// stops loading immediately instead of lingering off-screen.
+private struct PopupWebViewRepresentable: UIViewRepresentable {
+    let webView: WKWebView
+
+    func makeUIView(context: Context) -> WKWebView {
+        webView
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    static func dismantleUIView(_ uiView: WKWebView, coordinator: ()) {
+        uiView.stopLoading()
+    }
+}
+
+private struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(
+        context: Context
+    ) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(
+        _ uiViewController: SFSafariViewController,
+        context: Context
+    ) {}
 }
 
 private struct ActivityView: UIViewControllerRepresentable {

@@ -1,0 +1,41 @@
+{
+  "name": "AirCard Next",
+  "identifier": "org.aircards.next.source",
+  "subtitle": "Official source for AirCard Next",
+  "description": "Official AltStore/SideStore source for AirCard Next — replace your Apple Wallet card art on the latest iOS. Browse the community, download, apply, back up and restore, all in one app.",
+  "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/logo.png",
+  "website": "https://aircards.org",
+  "tintColor": "000000",
+  "featuredApps": [
+    "org.aircards.next"
+  ],
+  "apps": [
+    {
+      "name": "AirCard Next",
+      "bundleIdentifier": "org.aircards.next",
+      "developerName": "Aircards",
+      "subtitle": "Your Wallet, your card art",
+      "localizedDescription": "Replace your Apple Wallet card art on iOS 16.0-27.3 RC, with automatic backup and one-tap restore. The Aircards card-face community is built in: browse, download and apply card art without leaving the app. No jailbreak required. With a free Apple ID the app expires after 7 days; refresh it in AltStore/SideStore instead of deleting it.",
+      "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/logo.png",
+      "tintColor": "000000",
+      "screenshotURLs": [
+        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/community.jpg",
+        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/wallet.jpg",
+        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/backups.jpg",
+        "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/screenshots/about.jpg"
+      ],
+      "versions": [
+        {
+          "version": "0.2.4",
+          "buildVersion": "5",
+          "date": "2026-12-18T01:43:24Z",
+          "localizedDescription": "External links open in Safari view (no more in-app lag), draggable floating back button in the Community tab.",
+          "downloadURL": "https://github.com/aircards-org/AirCard-Next/releases/download/v0.2.4/AirCardNext-v0.2.4.ipa",
+          "size": 3311598,
+          "minOSVersion": "16.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

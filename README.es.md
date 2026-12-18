@@ -60,6 +60,15 @@ Inicia sesión en Xcode con tu Apple ID, conecta tu iPhone y luego firma e insta
 
 Instala el IPA con [SideStore](https://sidestore.io/), [AltStore](https://altstore.io/) o [Sideloadly](https://sideloadly.io/). Según el método que elijas, la configuración inicial del sideloading puede requerir un ordenador una vez.
 
+O añade la fuente oficial de AltStore/SideStore e instala y actualiza AirCard Next con un toque, sin descargar el IPA manualmente:
+
+```
+https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json
+```
+
+- AltStore: `altstore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+- SideStore: `sidestore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+
 > Con un Apple ID gratuito, una app instalada por sideloading caduca a los 7 días y como máximo puede haber 3 apps de este tipo activas a la vez. Renueva la firma antes de que caduque en lugar de borrar la app.
 
 ## Uso

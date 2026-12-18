@@ -214,3 +214,33 @@ jobs:
             --verify-tag \
             --title "AirCard Next ${TAG_NAME}" \
             --notes-file "$OUTPUT_DIR/release-notes.md"
+
+      - name: Update AltStore/SideStore source
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          BUILD_VERSION="$(grep -m1 'CURRENT_PROJECT_VERSION' project.yml | sed -E 's/.*"([^"]+)".*/\1/')"
+          DOWNLOAD_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${IPA_NAME}"
+          IPA_PATH="$OUTPUT_DIR/$IPA_NAME"
+
+          # Apply the update on top of the latest main so concurrent pushes
+          # are not overwritten. Pushing to main cannot retrigger this
+          # tag-only workflow.
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 scripts/update-altstore-source.py \
+            "$MARKETING_VERSION" "$BUILD_VERSION" "$IPA_PATH" "$DOWNLOAD_URL"
+
+          if git diff --quiet -- apps.json; then
+            echo "apps.json already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          git commit -m "Update AltStore/SideStore source to ${TAG_NAME}"
+          git push origin main

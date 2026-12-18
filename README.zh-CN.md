@@ -60,6 +60,15 @@ IPA 未签名，需要先签名才能运行。
 
 使用 [SideStore](https://sidestore.io/)、[AltStore](https://altstore.io/) 或 [Sideloadly](https://sideloadly.io/) 侧载 IPA。根据所选方式的不同，首次配置侧载可能需要使用一次电脑。
 
+也可以添加官方 AltStore/SideStore 源，一键安装和更新 AirCard Next，无需手动下载 IPA：
+
+```
+https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json
+```
+
+- AltStore: `altstore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+- SideStore: `sidestore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+
 > 使用免费 Apple ID 时，侧载应用 7 天后过期，且同时最多只能有 3 个侧载应用处于可用状态。请在过期前刷新签名，不要删除应用。
 
 ## 使用方法

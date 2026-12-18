@@ -60,6 +60,15 @@ Xcode に Apple ID でサインインし、iPhone を接続して、Window → D
 
 [SideStore](https://sidestore.io/)、[AltStore](https://altstore.io/)、[Sideloadly](https://sideloadly.io/) のいずれかで IPA をサイドロードします。選択する方法によっては、初回のサイドロード設定に一度だけコンピュータが必要な場合があります。
 
+公式 AltStore/SideStore ソースを追加すれば、IPA を手動でダウンロードせずにワンタップでインストール・アップデートできます：
+
+```
+https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json
+```
+
+- AltStore: `altstore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+- SideStore: `sidestore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+
 > 無料の Apple ID では、サイドロードしたアプリは 7 日で期限切れになり、同時に有効にできるのは最大 3 つまでです。アプリを削除せず、期限が切れる前に署名を更新してください。
 
 ## 使い方

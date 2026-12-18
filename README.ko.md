@@ -60,6 +60,15 @@ Xcode에 Apple ID로 로그인하고 iPhone을 연결한 뒤, Window → Devices
 
 [SideStore](https://sidestore.io/), [AltStore](https://altstore.io/) 또는 [Sideloadly](https://sideloadly.io/)로 IPA를 사이드로딩합니다. 선택한 방법에 따라 처음 사이드로딩을 설정할 때 컴퓨터가 한 번 필요할 수 있습니다.
 
+공식 AltStore/SideStore 소스를 추가하면 IPA를 수동으로 다운로드하지 않고 원탭으로 설치하고 업데이트할 수 있습니다:
+
+```
+https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json
+```
+
+- AltStore: `altstore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+- SideStore: `sidestore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
+
 > 무료 Apple ID에서는 사이드로딩한 앱이 7일 후 만료되며, 동시에 활성화할 수 있는 사이드로딩 앱은 최대 3개입니다. 앱을 삭제하지 말고 만료 전에 서명을 갱신하세요.
 
 ## 사용 방법

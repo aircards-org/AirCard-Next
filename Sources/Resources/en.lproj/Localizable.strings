@@ -16,6 +16,7 @@
 "Could not obtain access: " = "Could not obtain access: ";
 "Credits & Licenses" = "Credits & Licenses";
 "Delete" = "Delete";
+"Delete this backup?" = "Delete this backup?";
 "Diagnostics" = "Diagnostics";
 "Failed: " = "Failed: ";
 "For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk." = "For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk.";
@@ -27,6 +28,7 @@
 "Puts the original pre-write artwork files back." = "Puts the original pre-write artwork files back.";
 "Read/write failed: " = "Read/write failed: ";
 "Replace the artwork on your Wallet passes with your own image." = "Replace the artwork on your Wallet passes with your own image.";
+"Removes this backup. This cannot be undone." = "Removes this backup. This cannot be undone.";
 "Restore" = "Restore";
 "Restore failed: " = "Restore failed: ";
 "Restore this card?" = "Restore this card?";

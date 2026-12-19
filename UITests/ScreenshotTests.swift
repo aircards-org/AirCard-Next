@@ -90,6 +90,61 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "06-about-update-red-dot")
     }
 
+    private func launchFlow(_ extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTest", "-uiTestSeedDownloadFlow"] + extra
+            + ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        return app
+    }
+
+    /// Download -> apply flow, one screenshot per step.
+    func testDownloadApplyFlow() throws {
+        // 1. Community card detail with Download button.
+        var app = launchFlow([])
+        XCTAssertTrue(app.tabBars.buttons["Community"]
+            .waitForExistence(timeout: 15))
+        sleep(3)
+        snap(app, "flow-01-community-download")
+        app.terminate()
+
+        // 2. Client downloading overlay.
+        app = launchFlow(["-uiTestSeedDownloading"])
+        XCTAssertTrue(app.staticTexts["Downloading…"]
+            .waitForExistence(timeout: 15), "downloading overlay missing")
+        sleep(1)
+        snap(app, "flow-02-downloading")
+        app.terminate()
+
+        // 3. Downloaded: apply / save dialog -> card picker sheet
+        //    -> crop editor -> done.
+        app = launchFlow(["-uiTestSeedDownloaded"])
+        let applyButton = app.buttons["Apply to Wallet Card"]
+        XCTAssertTrue(applyButton.waitForExistence(timeout: 15),
+                      "downloaded dialog missing")
+        snap(app, "flow-03-downloaded-dialog")
+        applyButton.tap()
+
+        XCTAssertTrue(app.staticTexts["Choose a Card"]
+            .waitForExistence(timeout: 10), "card picker missing")
+        sleep(1)
+        snap(app, "flow-04-choose-card")
+        app.staticTexts["Aurora Bank Platinum"].firstMatch.tap()
+
+        let writeButton = app.buttons["Write"]
+        XCTAssertTrue(writeButton.waitForExistence(timeout: 10),
+                      "crop editor missing")
+        sleep(1)
+        snap(app, "flow-05-crop-editor")
+        writeButton.tap()
+
+        XCTAssertTrue(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Wrote"))
+            .firstMatch.waitForExistence(timeout: 10),
+            "done dialog missing")
+        snap(app, "flow-06-done")
+    }
+
     /// Unseeded run: fresh-install state (empty backups, no update).
     func testFreshInstallState() throws {
         let app = launch(seeded: false)

@@ -3,7 +3,7 @@
   "identifier": "org.aircards.next.source",
   "subtitle": "Official source for AirCard Next",
   "description": "Official AltStore/SideStore source for AirCard Next — replace your Apple Wallet card art on the latest iOS. Browse the community, download, apply, back up and restore, all in one app.",
-  "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/logo.png",
+  "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/app-icon.png",
   "website": "https://aircards.org",
   "tintColor": "000000",
   "featuredApps": [
@@ -16,7 +16,7 @@
       "developerName": "Aircards",
       "subtitle": "Your Wallet, your card art",
       "localizedDescription": "Replace your Apple Wallet card art on iOS 16.0-27.3 RC, with automatic backup and one-tap restore. The Aircards card-face community is built in: browse, download and apply card art without leaving the app. No jailbreak required. With a free Apple ID the app expires after 7 days; refresh it in AltStore/SideStore instead of deleting it.",
-      "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/logo.png",
+      "iconURL": "https://raw.githubusercontent.com/aircards-org/aircard-next/main/docs/assets/app-icon.png",
       "tintColor": "000000",
       "screenshots": {
         "iphone": [

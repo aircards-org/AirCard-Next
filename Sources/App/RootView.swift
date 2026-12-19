@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
@@ -30,8 +31,20 @@ struct RootView: View {
                 .tabItem { Label(L("Backups"), systemImage: "clock.arrow.circlepath") }
                 .tag(1)
             NavigationStack { AboutView() }
-                .tabItem { Label(L("About"), systemImage: "info.circle") }
-                .badge(updates.available == nil ? nil : Text("●"))
+                .tabItem {
+                    Label {
+                        Text(L("About"))
+                    } icon: {
+                        // Pure red dot composited onto the icon: the system
+                        // tab badge renders white text on a red pill, which
+                        // turned "●" into a white dot with a red ring.
+                        if updates.available != nil, let dotted = Self.dottedInfoIcon {
+                            Image(uiImage: dotted)
+                        } else {
+                            Image(systemName: "info.circle")
+                        }
+                    }
+                }
                 .tag(2)
         }
         .tint(.blue)
@@ -66,18 +79,24 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { !acceptedWelcome }, set: { _ in })) {
             WelcomeView { acceptedWelcome = true }
         }
-        .fullScreenCover(isPresented: $model.isRespringing) {
-            NeoSpringView()
-        }
-        .onAppear {
-            if RespringBridge.consumePending() {
-                model.respring()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .facetTriggerRespring)) { _ in
-            _ = RespringBridge.consumePending()
-            model.respring()
-        }
+    }
+}
+
+
+extension RootView {
+    /// info.circle with a small solid red dot at the top-trailing corner.
+    static var dottedInfoIcon: UIImage? {
+        let config = UIImage.SymbolConfiguration(pointSize: 25, weight: .regular)
+        guard let base = UIImage(systemName: "info.circle", withConfiguration: config) else { return nil }
+        let size = base.size
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { _ in
+            base.draw(at: .zero)
+            let dot: CGFloat = 9
+            let rect = CGRect(x: size.width - dot, y: 0, width: dot, height: dot)
+            UIColor.systemRed.setFill()
+            UIBezierPath(ovalIn: rect).fill()
+        }.withRenderingMode(.alwaysOriginal)
     }
 }
 

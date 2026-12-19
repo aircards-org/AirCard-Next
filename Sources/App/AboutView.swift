@@ -98,11 +98,6 @@ struct AboutView: View {
                 } label: {
                     Label(L("Diagnostics"), systemImage: "stethoscope")
                 }
-                Button {
-                    model.respring()
-                } label: {
-                    Label(L("Refresh SpringBoard"), systemImage: "arrow.clockwise")
-                }
                 NavigationLink {
                     LogView()
                 } label: {
@@ -202,11 +197,6 @@ struct CreditsView: View {
                 }
             }
 
-            Section {
-                Text(L("NeoSpring respring is a WebKit-based technique. It is not a jailbreak and does not modify system binaries."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
         }
         .navigationTitle(L("Credits & Licenses"))
         .navigationBarTitleDisplayMode(.inline)
@@ -291,8 +281,6 @@ struct SandboxTokenView: View {
 
 struct DiagnosticsView: View {
     @EnvironmentObject private var model: AppModel
-    @EnvironmentObject private var springboard: SpringBoardModel
-    @EnvironmentObject private var statusBar: StatusBarModel
     @State private var text = ""
     @State private var running = false
     @State private var copied = false
@@ -333,15 +321,8 @@ struct DiagnosticsView: View {
     private func run() async {
         running = true
         await model.runDiagnostics()
-        await springboard.runDiagnostics()
-        await statusBar.runDiagnostics()
-        let tone = await Task.detached { ToneStore.shared.diagnostics() }.value
-        text = [
-            "# Wallet", model.diagnostics,
-            "\n# SpringBoard", springboard.diagnostics,
-            "\n# Status Bar", statusBar.diagnostics,
-            "\n# Call Tones", tone,
-        ].joined(separator: "\n")
+        text = "# Wallet
+" + model.diagnostics
         running = false
     }
 }

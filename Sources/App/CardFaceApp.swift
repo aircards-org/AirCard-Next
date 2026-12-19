@@ -8,12 +8,6 @@ import SwiftUI
 @main
 struct FacetApp: App {
     @StateObject private var model = AppModel()
-    @StateObject private var springboard = SpringBoardModel()
-    @StateObject private var statusBar = StatusBarModel()
-    @StateObject private var tones = ToneModel()
-    @StateObject private var iconTheme = IconThemeModel()
-    @StateObject private var badges = BadgeModel()
-    @StateObject private var homeOrganizer = HomeOrganizerModel()
 
     init() {
         // Default to English; apply the in-app language choice before
@@ -27,12 +21,6 @@ struct FacetApp: App {
             RootView()
                 .environmentObject(LanguageManager.shared)
                 .environmentObject(model)
-                .environmentObject(springboard)
-                .environmentObject(statusBar)
-                .environmentObject(tones)
-                .environmentObject(iconTheme)
-                .environmentObject(badges)
-                .environmentObject(homeOrganizer)
         }
     }
 }

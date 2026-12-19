@@ -29,10 +29,6 @@ struct WelcomeView: View {
                                L("Browse aircards.org, buy and download card faces, then apply them from the Wallet Card Face tool."))
                     featureRow("creditcard", L("Wallet Card Face"),
                                L("Replace the artwork on your Wallet passes with your own image."))
-                    featureRow("switch.2", L("SpringBoard Tweaks"),
-                               L("Flip hidden SpringBoard preferences, such as always showing the Dynamic Island in screenshots."))
-                    featureRow("phone.badge.waveform", L("Call Recording Tones"),
-                               L("Silence the call-recording disclosure tones, with a one-tap restore."))
                 }
 
                 Section(L("Compatibility")) {

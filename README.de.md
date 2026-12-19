@@ -22,7 +22,7 @@
 
 ## Kompatibilität
 
-AirCard Next erfordert iOS 16.0 oder neuer, und Widgets für das Kontrollzentrum erfordern iOS 18.0 oder neuer. Ein Jailbreak ist nicht nötig.
+AirCard Next erfordert iOS 16.0 oder neuer. Ein Jailbreak ist nicht nötig.
 
 ## Funktionen
 
@@ -30,7 +30,6 @@ AirCard Next erfordert iOS 16.0 oder neuer, und Widgets für das Kontrollzentrum
 - **Scannen und ersetzen** — Scanne die Karten in Apple Wallet und ersetze ein Kartendesign; ersetzt wird das auf deinem Gerät angezeigte Kartenbild.
 - **Automatische Sicherung, Wiederherstellung mit einem Tippen** — Das Originaldesign wird vor jedem Ersetzen gesichert, und im Tab „Backups“ kannst du es mit einem Tippen wiederherstellen.
 - **Aktualisieren ohne Neustart** — Aktualisiere SpringBoard über den Tab „About“, wenn das neue Kartendesign noch nicht erscheint; dort findest du auch ein Sitzungsprotokoll zur Fehlersuche.
-- **Widgets für das Kontrollzentrum** — Füge unter iOS 18 und neuer Widgets zum Kontrollzentrum hinzu.
 - **Drei Sprachen** — Englisch, vereinfachtes Chinesisch und traditionelles Chinesisch sind integriert; Standard ist Englisch, und wechseln kannst du unter „About“.
 - **Dein Konto bleibt in der Webansicht** — Die Anmeldung für den Tab „Community“ liegt in den WebView-Cookies, die nativen Bildschirme lesen oder zeigen deinen Website-Anmeldestatus nie an, und es gibt kein natives Kontensystem.
 
@@ -115,7 +114,6 @@ Wie die App aufgebaut ist, steht in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Apple-Synchronisierung** — Die Wallet-Synchronisierung oder das erneute Hinzufügen einer Karte kann ein ersetztes Kartendesign mit dem Design deiner Bank überschreiben; wende das Kartendesign danach erneut an.
 - **Kostenlose Apple ID** — Sideloading-Signaturen laufen nach 7 Tagen ab, und es können höchstens 3 per Sideloading installierte Apps gleichzeitig aktiv sein.
 - **Apple Pay in der Webansicht** — Apple Pay ist in der Webansicht des Tabs „Community“ möglicherweise nicht verfügbar, sodass du beim Bezahlen auf die manuelle Eingabe einer Karte zurückfällst.
-- **Widgets** — Widgets für das Kontrollzentrum erfordern iOS 18 oder neuer und eine korrekte Signierung; unter iOS 16–17 sind sie nicht verfügbar.
 - **Anmelde-Cookies** — Die Community-Anmeldung wird in WebView-Cookies gespeichert, sodass das Löschen der App-Daten oder eine Neuinstallation der App dich von der Website abmeldet.
 
 ## Danksagung

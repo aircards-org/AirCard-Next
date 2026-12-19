@@ -5,7 +5,7 @@ Community / Wallet / Backups / About.
 
 - **Version:** 0.2.2 (build 3)
 - **Bundle ID:** `org.aircards.next`
-- **Platform:** iOS 16.0+ (Control Center widgets iOS 18.0+)
+- **Platform:** iOS 16.0+
 - **License:** GPL-3.0
 
 ## 1. Community
@@ -69,13 +69,13 @@ for the modification list and third-party notices.
 - Traditional Chinese (繁體中文)
 
 Switch in About > Language; the Community tab opens aircards.org in the
-selected language. Widgets follow the system language.
+selected language.
 
 ## Signing-related structure
 
 - Some re-signing tools may rewrite the bundle identifier
-  (`org.aircards.next`) or strip entitlements. This can break widgets
-  (iOS 18+) and the sandbox-token helper.
+  (`org.aircards.next`) or strip entitlements. This can break the app
+  and the sandbox-token helper.
 - `AirCardNext.tipa.entitlements` is retained from upstream Facet for
   TrollStore packaging. It is not used by CI.
 - The current app icon remains upstream Facet placeholder artwork and is

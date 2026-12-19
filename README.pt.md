@@ -22,7 +22,7 @@
 
 ## Compatibilidade
 
-O AirCard Next requer iOS 16.0 ou posterior, e os widgets da Central de Controlo requerem iOS 18.0 ou posterior. Não é necessário jailbreak.
+O AirCard Next requer iOS 16.0 ou posterior. Não é necessário jailbreak.
 
 ## Funcionalidades
 
@@ -30,7 +30,6 @@ O AirCard Next requer iOS 16.0 ou posterior, e os widgets da Central de Controlo
 - **Digitaliza e substitui** — Digitaliza os cartões do Apple Wallet e substitui o design de um cartão; o que muda é a imagem do cartão apresentada no teu dispositivo.
 - **Cópia automática, reposição com um toque** — O design original é guardado antes de cada substituição, e o separador «Backups» permite-te repô-lo com um toque.
 - **Atualiza sem reiniciar** — Atualiza o SpringBoard a partir do separador «About» quando o novo design ainda não aparece, com um registo de sessão no mesmo sítio para resolução de problemas.
-- **Widgets da Central de Controlo** — Adiciona widgets da Central de Controlo no iOS 18 e posterior.
 - **Três idiomas** — Inclui inglês, chinês simplificado e chinês tradicional; o inglês é o predefinido e podes mudar em «About».
 - **A tua conta fica na vista web** — A sessão do separador «Community» vive nos cookies da WebView, os ecrãs nativos nunca leem nem mostram o teu estado de sessão no site e não existe nenhum sistema de contas nativo.
 
@@ -115,7 +114,6 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para perceberes como a app
 - **Sincronização da Apple** — A sincronização do Wallet ou voltar a adicionar um cartão pode substituir o design alterado pelo design do teu banco; volta a aplicar o design depois.
 - **Apple ID gratuito** — As assinaturas de sideloading expiram ao fim de 7 dias, com no máximo 3 apps instaladas desta forma ativas ao mesmo tempo.
 - **Apple Pay na vista web** — O Apple Pay pode não estar disponível dentro da vista web do separador «Community», pelo que ao pagares terás de introduzir um cartão manualmente.
-- **Widgets** — Os widgets da Central de Controlo requerem iOS 18 ou posterior e uma assinatura correta; não estão disponíveis no iOS 16–17.
 - **Cookies de sessão** — A sessão da comunidade é guardada em cookies da WebView, por isso limpar os dados da app ou reinstalá-la termina a tua sessão no site.
 
 ## Agradecimentos

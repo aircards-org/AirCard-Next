@@ -22,7 +22,7 @@
 
 ## Compatibility
 
-AirCard Next requires iOS 16.0 or later, and Control Center widgets require iOS 18.0 or later. No jailbreak is required.
+AirCard Next requires iOS 16.0 or later. No jailbreak is required.
 
 ## Features
 
@@ -30,7 +30,6 @@ AirCard Next requires iOS 16.0 or later, and Control Center widgets require iOS 
 - **Scan and replace** — Scan the cards in Apple Wallet and replace a card face; the replacement changes the card image displayed on your device.
 - **Automatic backup, one-tap restore** — The original card art is backed up before each replacement, and the Backups tab lets you restore it with one tap.
 - **Refresh without restarting** — Refresh SpringBoard from the About tab when new card art has not appeared yet, with a session log in the same place for troubleshooting.
-- **Control Center widgets** — Add Control Center widgets on iOS 18 and later.
 - **Three languages** — English, Simplified Chinese and Traditional Chinese are built in; English is the default, and you can switch in About.
 - **Your account stays in the web view** — Sign-in for the Community tab lives in WebView cookies, the native screens never read or display your website login state, and there is no native account system.
 
@@ -115,7 +114,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the app is put together
 - **Apple sync** — Wallet sync or re-adding a card can overwrite replaced card art with the bank's design; reapply the card face afterwards.
 - **Free Apple ID** — Sideloaded signatures expire after 7 days, with at most 3 sideloaded apps active at once.
 - **Apple Pay in the web view** — Apple Pay may be unavailable inside the Community tab's web view, so checkout falls back to entering a card manually.
-- **Widgets** — Control Center widgets require iOS 18 or later and correct signing; they are unavailable on iOS 16–17.
 - **Login cookies** — Community sign-in is stored in WebView cookies, so clearing app data or reinstalling the app signs you out of the website.
 
 ## Credits

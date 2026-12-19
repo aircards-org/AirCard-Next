@@ -22,7 +22,7 @@
 
 ## Compatibilidad
 
-AirCard Next requiere iOS 16.0 o posterior, y los widgets del Centro de control requieren iOS 18.0 o posterior. No se necesita jailbreak.
+AirCard Next requiere iOS 16.0 o posterior. No se necesita jailbreak.
 
 ## Funciones
 
@@ -30,7 +30,6 @@ AirCard Next requiere iOS 16.0 o posterior, y los widgets del Centro de control 
 - **Escanea y reemplaza** — Escanea las tarjetas de Apple Wallet y reemplaza el diseño de una tarjeta; lo que cambia es la imagen de la tarjeta que se muestra en tu dispositivo.
 - **Copia automática, restauración con un toque** — El diseño original se guarda antes de cada reemplazo, y la pestaña «Backups» te permite restaurarlo con un toque.
 - **Actualiza sin reiniciar** — Actualiza SpringBoard desde la pestaña «About» cuando el nuevo diseño aún no aparece, con un registro de sesión en el mismo sitio para solucionar problemas.
-- **Widgets del Centro de control** — Añade widgets del Centro de control en iOS 18 y versiones posteriores.
 - **Tres idiomas** — Incluye inglés, chino simplificado y chino tradicional; el inglés es el predeterminado y puedes cambiarlo en «About».
 - **Tu cuenta se queda en la vista web** — El inicio de sesión de la pestaña «Community» vive en las cookies de WebView, las pantallas nativas nunca leen ni muestran tu estado de sesión en el sitio web, y no hay ningún sistema de cuentas nativo.
 
@@ -115,7 +114,6 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para ver cómo está const
 - **Sincronización de Apple** — La sincronización de Wallet o volver a añadir una tarjeta puede sobrescribir el diseño reemplazado con el diseño de tu banco; vuelve a aplicar el diseño después.
 - **Apple ID gratuito** — Las firmas de sideloading caducan a los 7 días, con un máximo de 3 apps instaladas así activas a la vez.
 - **Apple Pay en la vista web** — Es posible que Apple Pay no esté disponible dentro de la vista web de la pestaña «Community», así que al pagar tendrás que introducir una tarjeta manualmente.
-- **Widgets** — Los widgets del Centro de control requieren iOS 18 o posterior y una firma correcta; no están disponibles en iOS 16–17.
 - **Cookies de sesión** — El inicio de sesión de la comunidad se guarda en cookies de WebView, así que borrar los datos de la app o reinstalarla cierra tu sesión en el sitio web.
 
 ## Agradecimientos

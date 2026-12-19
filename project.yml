@@ -21,11 +21,6 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-        excludes:
-          - Widgets/**
-    dependencies:
-      - target: AirCardNextWidgets
-        embed: true
     settings:
       base:
         PRODUCT_NAME: AirCardNext
@@ -41,41 +36,13 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         OTHER_LDFLAGS: "-Wl,-no_compact_unwind"
 
-  AirCardNextWidgets:
-    type: app-extension
-    platform: iOS
-    deploymentTarget: "18.0"
-    sources:
-      - path: Sources/Widgets/FacetWidgets.swift
-      - path: Sources/Access/Hotd0gShim.m
-      - path: Sources/Core/Hotd0g.swift
-      - path: Sources/Core/BadgeStore.swift
-      - path: Sources/App/BadgeIntents.swift
-      - path: Sources/Widgets/Resources
-    settings:
-      base:
-        PRODUCT_NAME: AirCardNextWidgets
-        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.next.Widgets
-        INFOPLIST_FILE: Sources/Widgets/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Sources/Widgets/FacetWidgets.entitlements
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/Widgets/WidgetBridge.h
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: WIDGET_EXTENSION
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
-        CODE_SIGN_IDENTITY: ""
-        GENERATE_INFOPLIST_FILE: NO
-        SKIP_INSTALL: YES
-        OTHER_LDFLAGS: "-Wl,-no_compact_unwind"
-
   AirCardNextTests:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: "16.0"
     sources:
       # Policy files are pure Foundation and are compiled straight into the
-      # test bundle, so no host app is needed. Tests/StatusBarArchiveTests.swift
-      # is a standalone @main program (scripts/test-status-bar.sh) and is
-      # deliberately not part of this target.
+      # test bundle, so no host app is needed.
       - path: Tests/NavigationPolicyTests.swift
       - path: Tests/DownloadPolicyTests.swift
       - path: Sources/App/Community/NavigationPolicy.swift
@@ -93,7 +60,6 @@ schemes:
     build:
       targets:
         AirCardNext: all
-        AirCardNextWidgets: all
         AirCardNextTests:
           - test
     test:

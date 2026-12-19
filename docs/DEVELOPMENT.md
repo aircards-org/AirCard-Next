@@ -2,8 +2,7 @@
 
 ## Requirements
 
-- iOS 16.0 or later to run the app (iOS 18.0 or later for Control Center
-  widgets)
+- iOS 16.0 or later to run the app
 - Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) for building
   from source
 - A suitable signing or sideloading method for installation
@@ -65,7 +64,7 @@ The IPA is **unsigned**. Sign and install it yourself using AltStore,
 SideStore, Sideloadly, or TrollStore.
 
 Some re-signing tools may rewrite the bundle identifier
-(`org.aircards.next`) or strip entitlements. This can break widgets
+(`org.aircards.next`) or strip entitlements. This can break the app
 (iOS 18+) and the sandbox-token helper.
 
 The **About** tab includes a sandbox token (`blobswap`) helper for

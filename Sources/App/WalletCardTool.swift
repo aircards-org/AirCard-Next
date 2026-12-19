@@ -13,15 +13,24 @@ import UIKit
 /// ISO ID-1 corner): elliptical radii proportional to the displayed
 /// size, circular arc like CSS border-radius. A fixed point radius
 /// looks too round on small thumbnails and too square on large art.
-struct CardArtworkShape: Shape {
+struct CardArtworkShape: InsettableShape {
+    var insetAmount: CGFloat = 0
+
     func path(in rect: CGRect) -> Path {
-        RoundedRectangle(
+        let rect = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        return RoundedRectangle(
             cornerSize: CGSize(
                 width: rect.width * 0.03714953271,
                 height: rect.height * 0.0588924
             ),
             style: .circular
         ).path(in: rect)
+    }
+
+    func inset(by amount: CGFloat) -> CardArtworkShape {
+        var shape = self
+        shape.insetAmount += amount
+        return shape
     }
 }
 

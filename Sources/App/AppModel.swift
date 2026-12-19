@@ -41,6 +41,10 @@ final class AppModel: ObservableObject {
     var accessMethod: String { CardStore.shared.accessMethod }
 
     func bootstrap() async {
+        if UITestSeed.seedBackups {
+            if backups.isEmpty { backups = UITestSeed.fakeBackups() }
+            return
+        }
         guard cards.isEmpty else { return }
         Hotd0g.installLogger()
         FacetLog.shared.append("[app] Facet \(Brand.version) (\(Brand.build)) · iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)")
@@ -100,6 +104,10 @@ final class AppModel: ObservableObject {
     }
 
     func rescan(showSpinner: Bool = true) async {
+        if UITestSeed.seedBackups {
+            if backups.isEmpty { backups = UITestSeed.fakeBackups() }
+            return
+        }
         if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
         defer { busy = false }
         let store = CardStore.shared

@@ -4,14 +4,13 @@ name: UI Verification
 # screenshot per case (tabs, update red dot, seeded backup list,
 # delete flow, fresh-install state), uploaded as an artifact.
 #
-# Fix loop: download the "ui-screenshots" artifact, review, fix,
-# re-run this workflow manually. Public repo => standard macOS
-# runners are free; still, run on demand / at release, not per push.
+# Release gate (batching principle): iterate fixes on main with
+# manual runs of this workflow; only when screenshots are reviewed
+# clean AND tests pass do we bump + tag ONE release. Never ship
+# 0.1 -> 0.2 -> 0.3 fix-up releases. Public repo => standard
+# macOS runners are free.
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: read

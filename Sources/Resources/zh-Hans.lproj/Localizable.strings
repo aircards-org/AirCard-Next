@@ -16,6 +16,7 @@
 "Could not obtain access: " = "拿不到访问权限：";
 "Credits & Licenses" = "鸣谢与许可";
 "Delete" = "删除";
+"Delete this backup?" = "删除这个备份？";
 "Diagnostics" = "诊断";
 "Failed: " = "失败：";
 "For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk." = "仅供学习研究。改写系统文件属于非官方行为，可能让钱包、SpringBoard 或通话录音出现异常。所有原始文件都会先备份，但仍请自担风险。";
@@ -27,6 +28,7 @@
 "Puts the original pre-write artwork files back." = "把写入前的原始卡面文件放回去。";
 "Read/write failed: " = "读写失败：";
 "Replace the artwork on your Wallet passes with your own image." = "把钱包卡片的卡面换成你自己的图。";
+"Removes this backup. This cannot be undone." = "删除后无法恢复。";
 "Restore" = "还原";
 "Restore failed: " = "还原失败：";
 "Restore this card?" = "还原这张卡面？";

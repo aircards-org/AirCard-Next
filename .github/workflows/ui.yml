@@ -101,6 +101,8 @@ jobs:
           # Keep only PNGs, flattened, for a tidy artifact.
           mkdir -p ui-screenshots
           find screenshots -name '*.png' -exec cp {} ui-screenshots/ \; || true
+          # manifest.json maps exported UUID filenames to case names.
+          find screenshots -name 'manifest.json' -exec cp {} ui-screenshots/ \; || true
           ls -la ui-screenshots || true
 
       - name: Upload screenshots

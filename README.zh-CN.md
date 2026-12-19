@@ -4,7 +4,7 @@
 
 <h1 align="center">AirCard Next</h1>
 
-<p align="center">在 iOS 16 – 27.3 上替换 Apple 钱包卡面，自动备份，一键还原。</p>
+<p align="center">在 iOS 16 – 27.3 上替换 Apple 钱包卡面。浏览社区、下载、应用、备份与还原，一个 App 全搞定。</p>
 
 <p align="center">
   <a href="README.md">English</a> | 简体中文 | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.de.md">Deutsch</a> | <a href="README.es.md">Español</a> | <a href="README.pt.md">Português</a>

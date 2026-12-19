@@ -4,7 +4,7 @@
 
 <h1 align="center">AirCard Next</h1>
 
-<p align="center">Replace your Apple Wallet card art on iOS 16 – 27.3, with automatic backup and one-tap restore.</p>
+<p align="center">Replace your Apple Wallet card art on iOS 16 – 27.3. Browse the community, download, apply, back up and restore — all in one app.</p>
 
 <p align="center">
   English | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.de.md">Deutsch</a> | <a href="README.es.md">Español</a> | <a href="README.pt.md">Português</a>

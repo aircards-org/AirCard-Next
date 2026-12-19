@@ -4,7 +4,7 @@
 
 <h1 align="center">AirCard Next</h1>
 
-<p align="center">Reemplaza el diseño de tus tarjetas de Apple Wallet en iOS 16 – 27.3, con copia de seguridad automática y restauración con un toque.</p>
+<p align="center">Reemplaza el diseño de tus tarjetas de Apple Wallet en iOS 16 – 27.3. Explora la comunidad, descarga, aplica, haz copia de seguridad y restaura, todo en una app.</p>
 
 <p align="center">
   <a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.de.md">Deutsch</a> | Español | <a href="README.pt.md">Português</a>

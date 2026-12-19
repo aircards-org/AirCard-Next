@@ -4,7 +4,7 @@
 
 <h1 align="center">AirCard Next</h1>
 
-<p align="center">iOS 16 – 27.3에서 Apple Wallet 카드 디자인을 바꾸세요. 자동 백업과 원탭 복원을 지원합니다.</p>
+<p align="center">iOS 16 – 27.3에서 Apple Wallet 카드 디자인을 바꾸세요. 커뮤니티 둘러보기, 다운로드, 적용, 백업, 복원까지 하나의 앱에서.</p>
 
 <p align="center">
   <a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | 한국어 | <a href="README.de.md">Deutsch</a> | <a href="README.es.md">Español</a> | <a href="README.pt.md">Português</a>

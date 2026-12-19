@@ -12,7 +12,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-16.0%E2%80%9327.3_RC-black?logo=apple&logoColor=white" alt="iOS 16.0-27.3 RC">
-  <img src="https://img.shields.io/badge/version-0.2.4-green" alt="Version 0.2.4">
   <img src="https://img.shields.io/badge/license-GPL--3.0-orange" alt="License GPL-3.0">
 </p>
 

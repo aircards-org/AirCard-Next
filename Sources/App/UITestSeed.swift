@@ -95,7 +95,7 @@ enum UITestSeed {
     /// challenge on the real site): card detail + Download button.
     static var fakeCommunityHTML: String {
         "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
-        + "body{font-family:-apple-system,sans-serif;margin:0;padding:20px;background:#f5f5f7;color:#111}"
+        + "body{font-family:-apple-system,sans-serif;margin:0;padding:64px 20px 20px;background:#f5f5f7;color:#111}"
         + "h1{font-size:22px}.sub{color:#888;font-size:14px}"
         + ".card{aspect-ratio:1.586;border-radius:18px;margin:18px 0;background:linear-gradient(120deg,#1a59d9,#8c33d9 55%,#f27340);color:#fff;padding:22px;box-sizing:border-box;font-weight:700;font-size:26px;letter-spacing:2px}"
         + "button{width:100%;padding:15px;border:0;border-radius:14px;background:#111;color:#fff;font-size:17px;font-weight:600}"

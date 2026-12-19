@@ -54,7 +54,7 @@ struct RootView: View {
         .id(language.current)
         .environment(\.locale, language.current.locale)
         .task { await model.bootstrap() }
-        .task { await updates.checkIfDue() }
+        .task { if !UITestSeed.isUITest { await updates.checkIfDue() } }
         .alert(
             L("Update Available"),
             isPresented: Binding(
@@ -76,7 +76,7 @@ struct RootView: View {
                             release.version))
             }
         }
-        .sheet(isPresented: Binding(get: { !acceptedWelcome }, set: { _ in })) {
+        .sheet(isPresented: Binding(get: { !acceptedWelcome && !UITestSeed.isUITest }, set: { _ in })) {
             WelcomeView { acceptedWelcome = true }
         }
     }

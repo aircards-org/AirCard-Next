@@ -44,6 +44,15 @@
       },
       "versions": [
         {
+          "version": "0.2.7",
+          "buildVersion": "8",
+          "date": "2026-12-19T09:40:48Z",
+          "localizedDescription": "AirCard Next 0.2.7. See the GitHub Release notes for details.",
+          "downloadURL": "https://github.com/aircards-org/AirCard-Next/releases/download/v0.2.7/AirCardNext-v0.2.7.ipa",
+          "size": 2918111,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.2.6",
           "buildVersion": "7",
           "date": "2026-12-19T05:33:29Z",

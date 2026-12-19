@@ -29,6 +29,18 @@ enum Brand {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
     }
 
+    /// Hardware model identifier (utsname.machine, e.g. "iPhone19,4" for
+    /// iPhone Duo). Sent in the Community WebView UA so aircards.org can
+    /// associate the signed-in user's current phone model; the site maps
+    /// it to a marketing name. Simulator returns "arm64"/"x86_64".
+    static let deviceModelIdentifier: String = {
+        var sys = utsname()
+        uname(&sys)
+        return withUnsafePointer(to: &sys.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
+        }
+    }()
+
     /// Upstream compatibility string, kept in one place.
     static let osRange = "iOS 16.0 – 27.3 RC"
 }

@@ -163,7 +163,7 @@ private final class CommunityWebStore: NSObject, ObservableObject {
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         configuration.dataDetectorTypes = []
-        configuration.applicationNameForUserAgent = "AirCardNext/\(Brand.version)"
+        configuration.applicationNameForUserAgent = "AirCardNext/\(Brand.version) DeviceModel/\(Brand.deviceModelIdentifier)"
 
         webView = WKWebView(frame: .zero, configuration: configuration)
 

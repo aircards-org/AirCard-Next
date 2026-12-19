@@ -31,7 +31,14 @@ final class UpdateChecker: ObservableObject {
     private let dismissedKey = "AirCardNext.updateDismissedVersion"
     private let throttle: TimeInterval = 24 * 60 * 60
 
-    private init() {}
+    private init() {
+        if UITestSeed.seedUpdate {
+            // CI screenshot seed: red dot visible, launch alert suppressed.
+            available = Release(version: "99.0.0",
+                                url: URL(string: "https://github.com/aircards-org/aircard-next/releases/latest")!)
+            defaults.set("99.0.0", forKey: dismissedKey)
+        }
+    }
 
     /// Automatic check on launch; throttled to once a day, silent on failure.
     func checkIfDue() async {

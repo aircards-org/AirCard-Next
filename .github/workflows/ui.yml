@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ui-${{ github.ref }}
@@ -104,6 +104,42 @@ jobs:
           # manifest.json maps exported UUID filenames to case names.
           find screenshots -name 'manifest.json' -exec cp {} ui-screenshots/ \; || true
           ls -la ui-screenshots || true
+
+      - name: Publish screenshots to ui-screenshots branch
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          python3 - <<'PY'
+          import json, os, shutil
+          src = "ui-screenshots"
+          manifest = os.path.join(src, "manifest.json")
+          if os.path.exists(manifest):
+              data = json.load(open(manifest))
+              def walk(node):
+                  if isinstance(node, dict):
+                      name = node.get("suggestedHumanReadableName")
+                      exported = node.get("exportedFileName")
+                      if name and exported:
+                          yield name, exported
+                      for v in node.values():
+                          yield from walk(v)
+                  elif isinstance(node, list):
+                      for v in node:
+                          yield from walk(v)
+              for name, exported in walk(data):
+                  src_file = os.path.join(src, exported)
+                  if os.path.exists(src_file):
+                      base = name[:-4] if name.lower().endswith(".png") else name
+                      shutil.copy(src_file, os.path.join(src, base + ".png"))
+          print(sorted(os.listdir(src)))
+          PY
+          cd ui-screenshots
+          rm -f manifest.json
+          git init -q -b ui-screenshots
+          git add -A
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "UI screenshots run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ui-screenshots
 
       - name: Upload screenshots
         if: always()

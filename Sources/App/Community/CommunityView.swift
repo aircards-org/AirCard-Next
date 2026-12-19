@@ -249,7 +249,15 @@ private final class CommunityWebStore: NSObject, ObservableObject {
             object: nil
         )
 
-        webView.load(startRequest)
+        if UITestSeed.seedDownloadFlow {
+            webView.loadHTMLString(UITestSeed.fakeCommunityHTML,
+                                   baseURL: nil)
+            if UITestSeed.seedDownloading {
+                isDownloading = true
+            }
+        } else {
+            webView.load(startRequest)
+        }
     }
 
     deinit {
@@ -871,6 +879,13 @@ struct CommunityView: View {
         .sheet(item: $applyRequest) { request in
             ApplyDownloadedCardFaceSheet(fileURL: request.fileURL)
                 .environmentObject(model)
+        }
+        .task {
+            if UITestSeed.seedDownloaded {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                store.alert = .downloadedImage(
+                    UITestSeed.fakeDownloadedImageURL(), canApply: true)
+            }
         }
     }
 

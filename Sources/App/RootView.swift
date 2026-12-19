@@ -21,7 +21,7 @@ struct RootView: View {
         TabView(selection: $tab) {
             // AirCardNext: community web tab, deliberately not wrapped in a
             // NavigationStack so the site header is the only header.
-            CommunityView(onOpenWalletTool: { tab = 0 })
+            CommunityView()
                 .tabItem { Label(L("Community"), systemImage: "globe") }
                 .tag(3)
             NavigationStack { WalletCardTool() }

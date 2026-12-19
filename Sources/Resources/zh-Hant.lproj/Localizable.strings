@@ -134,3 +134,8 @@
 "Later" = "以後再說";
 "If you signed the app yourself, its Bundle ID must match your provisioning profile's App ID (or use a wildcard profile). Reinstalling via AltStore/SideStore, or pasting a sandbox token in About, also fixes this." = "如果你是自己簽名的，App 的 Bundle ID 必須和描述檔的 App ID 一致（或用通配描述檔）。改用 AltStore/SideStore 安裝，或在「關於」裡貼上沙盒 token，也能解決。";
 "Update check failed" = "檢查失敗，請檢查網路";
+"Choose a Card" = "選擇卡片";
+"Use Downloaded Card Face" = "使用已下載的卡面";
+"Downloaded" = "已下載";
+"Save it to Photos." = "儲存到相簿。";
+"Done" = "完成";

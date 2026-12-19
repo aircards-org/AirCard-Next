@@ -8,6 +8,23 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
+/// Card artwork corner shape matching the aircards.org design token
+/// --ac-radius-card (3.714953271% / 3.714953271% * 1.585139319, the
+/// ISO ID-1 corner): elliptical radii proportional to the displayed
+/// size, circular arc like CSS border-radius. A fixed point radius
+/// looks too round on small thumbnails and too square on large art.
+struct CardArtworkShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(
+            cornerSize: CGSize(
+                width: rect.width * 0.03714953271,
+                height: rect.height * 0.0588924
+            ),
+            style: .circular
+        ).path(in: rect)
+    }
+}
+
 struct WalletCardTool: View {
     @EnvironmentObject private var model: AppModel
     // AirCardNext hook: downloaded card face waiting to be applied.
@@ -86,6 +103,7 @@ struct CardDetailView: View {
     let cardID: String
 
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var downloads = CommunityDownloads.shared
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPicker = false
     @State private var pickedImage: IdentifiableImage?
@@ -114,7 +132,7 @@ struct CardDetailView: View {
             if let card {
                 Section {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        CardArtworkShape()
                             .fill(Color(uiColor: .secondarySystemFill))
                         if let data = card.thumbnailPNG, let image = UIImage(data: data) {
                             Image(uiImage: image)
@@ -127,9 +145,9 @@ struct CardDetailView: View {
                         }
                     }
                     .aspectRatio(1536.0 / 969.0, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .clipShape(CardArtworkShape())
                     .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        CardArtworkShape()
                             .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
                     )
                     .listRowInsets(EdgeInsets())
@@ -143,6 +161,19 @@ struct CardDetailView: View {
                         Label(L("Change Card Face"), systemImage: "photo.on.rectangle")
                     }
                     .disabled(model.busy)
+
+                    // Explicit entry for a card face downloaded in the
+                    // Community tab; never auto-presented on appear.
+                    if downloads.pendingImageURL != nil {
+                        Button {
+                            if let image = CommunityDownloads.shared.consumePendingImage() {
+                                pickedImage = IdentifiableImage(image: image)
+                            }
+                        } label: {
+                            Label(L("Use Downloaded Card Face"), systemImage: "arrow.down.circle")
+                        }
+                        .disabled(model.busy)
+                    }
 
                     if let original = originalBackup {
                         Button(role: .destructive) {
@@ -201,18 +232,6 @@ struct CardDetailView: View {
         }
         .navigationTitle(card?.displayName ?? L("Card"))
         .navigationBarTitleDisplayMode(.inline)
-        // AirCardNext hook: a card face downloaded in the Community tab is
-        // offered here prefilled, exactly as if picked from Photos.
-        .onAppear {
-            if pickedImage == nil, let image = CommunityDownloads.shared.consumePendingImage() {
-                // Present after the push animation settles.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    if pickedImage == nil {
-                        pickedImage = IdentifiableImage(image: image)
-                    }
-                }
-            }
-        }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { item in
             guard let item else { return }
@@ -289,7 +308,7 @@ struct CardThumbnail: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            CardArtworkShape()
                 .fill(Color(uiColor: .secondarySystemFill))
             if let data, let image = UIImage(data: data) {
                 Image(uiImage: image).resizable().scaledToFill()
@@ -300,9 +319,9 @@ struct CardThumbnail: View {
             }
         }
         .frame(width: 100, height: 63)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(CardArtworkShape())
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            CardArtworkShape()
                 .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
         )
     }
@@ -314,6 +333,25 @@ struct SkinPreviewSheet: View {
     let card: WalletCard
     let image: UIImage
     let onApply: (Data) -> Void
+
+    var body: some View {
+        NavigationStack {
+            SkinPreviewContent(card: card, image: image, onApply: onApply)
+        }
+    }
+}
+
+/// Crop editor without its own NavigationStack, so it can also be
+/// pushed inside the Community apply sheet. onClose/onBack let the
+/// host own dismissal; nil onClose falls back to environment dismiss
+/// (the wallet sheet). In a pushed page environment dismiss is a
+/// pop, not a sheet close, so hosts must inject onClose.
+struct SkinPreviewContent: View {
+    let card: WalletCard
+    let image: UIImage
+    let onApply: (Data) -> Void
+    var onClose: (() -> Void)? = nil
+    var onBack: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var normalized: UIImage?
@@ -330,7 +368,6 @@ struct SkinPreviewSheet: View {
     private let cardAspect: CGFloat = 1536.0 / 969.0
 
     var body: some View {
-        NavigationStack {
             List {
                 Section {
                     GeometryReader { geo in
@@ -355,9 +392,9 @@ struct SkinPreviewSheet: View {
                         }
                         .frame(width: vp.width, height: vp.height)
                         .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .clipShape(CardArtworkShape())
                         .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            CardArtworkShape()
                                 .strokeBorder(Color.primary.opacity(isInteracting ? 0.35 : 0.12), lineWidth: 1)
                         )
                         .contentShape(Rectangle())
@@ -442,8 +479,15 @@ struct SkinPreviewSheet: View {
             .navigationTitle(L("Crop & Preview"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(L("Cancel")) { dismiss() }
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    if let onBack {
+                        Button {
+                            onBack()
+                        } label: {
+                            Label(L("Cards"), systemImage: "chevron.left")
+                        }
+                    }
+                    Button(L("Cancel")) { close() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(L("Write")) {
@@ -457,7 +501,10 @@ struct SkinPreviewSheet: View {
                             rendering = false
                             if let png {
                                 onApply(png)
-                                dismiss()
+                                // Hosts that manage apply themselves
+                                // (Community sheet) close via onClose
+                                // after the write finishes.
+                                if onClose == nil { dismiss() }
                             }
                         }
                     }
@@ -465,12 +512,19 @@ struct SkinPreviewSheet: View {
                     .disabled(normalized == nil || rendering)
                 }
             }
-        }
         .task {
             let prep = await Task.detached(priority: .userInitiated) {
                 Skins.normalize(image)
             }.value
             normalized = prep
+        }
+    }
+
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 

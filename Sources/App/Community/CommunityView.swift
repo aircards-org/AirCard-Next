@@ -8,7 +8,7 @@ import UIKit
 // MARK: - Presentation models
 
 private enum CommunityAlert: Identifiable {
-    case downloadedImage(URL)
+    case downloadedImage(URL, canApply: Bool)
     case savedFile(String)
     case downloadFailed
     case savedToPhotos
@@ -17,7 +17,7 @@ private enum CommunityAlert: Identifiable {
 
     var id: String {
         switch self {
-        case .downloadedImage(let url):
+        case .downloadedImage(let url, _):
             return "downloadedImage:\(url.absoluteString)"
         case .savedFile(let name):
             return "savedFile:\(name)"
@@ -34,8 +34,8 @@ private enum CommunityAlert: Identifiable {
 
     var title: String {
         switch self {
-        case .downloadedImage:
-            return L("Card Face Downloaded")
+        case .downloadedImage(_, let canApply):
+            return canApply ? L("Card Face Downloaded") : L("Downloaded")
         case .savedFile:
             return L("Download Saved")
         case .downloadFailed:
@@ -51,8 +51,10 @@ private enum CommunityAlert: Identifiable {
 
     var message: String {
         switch self {
-        case .downloadedImage:
-            return L("Apply it to a Wallet card now, or save it to Photos.")
+        case .downloadedImage(_, let canApply):
+            return canApply
+                ? L("Apply it to a Wallet card now, or save it to Photos.")
+                : L("Save it to Photos.")
         case .savedFile(let name):
             return String(
                 format: L("Saved to the app documents folder: %@"),
@@ -164,6 +166,33 @@ private final class CommunityWebStore: NSObject, ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         configuration.dataDetectorTypes = []
         configuration.applicationNameForUserAgent = "AirCardNext/\(Brand.version) DeviceModel/\(Brand.deviceModelIdentifier)"
+
+        // Downloads must always take the client path (WKDownload ->
+        // apply/save sheet). The site's save-image.js prefers
+        // navigator.share({files}) on touch devices, which pops the
+        // system save-image sheet when the image arrives fast, but
+        // falls back to an anchor download when transient activation
+        // expires during a slow fetch -- two different flows for the
+        // same button. Reporting file sharing as unavailable makes
+        // the site take its anchor-download fallback every time.
+        // Text/link sharing is untouched.
+        let noFileShare = WKUserScript(
+            source: """
+            (() => {
+              const canShare = navigator.canShare?.bind(navigator);
+              if (!canShare) return;
+              Object.defineProperty(navigator, 'canShare', {
+                configurable: true,
+                value: (data) => (data && data.files && data.files.length)
+                  ? false
+                  : canShare(data),
+              });
+            })();
+            """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+        configuration.userContentController.addUserScript(noFileShare)
 
         webView = WKWebView(frame: .zero, configuration: configuration)
 
@@ -509,7 +538,15 @@ private final class CommunityWebCoordinator: NSObject,
         )
 
         if isImage {
-            store?.alert = .downloadedImage(url)
+            // Card faces are ~1.585:1; wallpapers (portrait or Duo
+            // wide) cannot be applied to a Wallet card, so they only
+            // get the save-to-Photos action.
+            let size = UIImage(contentsOfFile: url.path)?.size ?? .zero
+            let aspect = size.height > 0 ? size.width / size.height : 0
+            store?.alert = .downloadedImage(
+                url,
+                canApply: aspect > 1.2 && aspect < 2.0
+            )
         } else {
             store?.shareItem = ShareItem(url: url)
         }
@@ -765,9 +802,14 @@ private final class PanelCompletion<Value> {
 // MARK: - Community tab
 
 struct CommunityView: View {
-    let onOpenWalletTool: () -> Void
-
+    @EnvironmentObject private var model: AppModel
     @StateObject private var store = CommunityWebStore()
+    @State private var applyRequest: ApplyRequest?
+
+    private struct ApplyRequest: Identifiable {
+        let id = UUID()
+        let fileURL: URL
+    }
 
     var body: some View {
         ZStack {
@@ -825,6 +867,10 @@ struct CommunityView: View {
         }
         .sheet(item: $store.shareItem) { item in
             ActivityView(activityItems: [item.url])
+        }
+        .sheet(item: $applyRequest) { request in
+            ApplyDownloadedCardFaceSheet(fileURL: request.fileURL)
+                .environmentObject(model)
         }
     }
 
@@ -907,9 +953,13 @@ struct CommunityView: View {
     @ViewBuilder
     private func alertButtons(for item: CommunityAlert) -> some View {
         switch item {
-        case .downloadedImage(let url):
-            Button(L("Apply to Wallet Card")) {
-                onOpenWalletTool()
+        case .downloadedImage(let url, let canApply):
+            if canApply {
+                Button(L("Apply to Wallet Card")) {
+                    // Independent sheet over Community: pick a card,
+                    // then edit -- no tab switch to get lost in.
+                    applyRequest = ApplyRequest(fileURL: url)
+                }
             }
 
             Button(L("Save to Photos")) {
@@ -980,15 +1030,151 @@ private struct WebViewRepresentable: UIViewRepresentable {
 private struct LoadingProgressBar: View {
     @ObservedObject var state: CommunityLoadingState
 
+    // Thin monochrome bar: black on light, white on dark
+    // (Color.primary follows the color scheme), no system blue.
     var body: some View {
-        if state.isLoading && state.progress < 1 {
-            VStack(spacing: 0) {
-                ProgressView(value: state.progress)
-                    .progressViewStyle(.linear)
-
-                Spacer()
+        GeometryReader { geo in
+            if state.isLoading && state.progress < 1 {
+                ZStack(alignment: .leading) {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.08))
+                    Rectangle()
+                        .fill(Color.primary)
+                        .frame(width: geo.size.width * max(0.04, state.progress))
+                        .animation(.easeOut(duration: 0.2), value: state.progress)
+                }
+                .frame(height: 2)
+                .transition(.opacity)
             }
-            .allowsHitTesting(false)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// "Apply to Wallet Card" flow as its own sheet over the Community
+/// tab: card list first, then the crop editor for the chosen card,
+/// all without switching tabs.
+private struct ApplyDownloadedCardFaceSheet: View {
+    let fileURL: URL
+
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedCardID: String?
+    @State private var applying = false
+    @State private var resultMessage: String?
+    @State private var resultFailed = false
+
+    private var image: UIImage? {
+        UIImage(contentsOfFile: fileURL.path)
+    }
+
+    private var selectedCard: WalletCard? {
+        model.cards.first { $0.id == selectedCardID }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let card = selectedCard, let image {
+                    SkinPreviewContent(
+                        card: card,
+                        image: image,
+                        onApply: { png in apply(png, to: card) },
+                        onClose: { dismiss() },
+                        onBack: { selectedCardID = nil }
+                    )
+                } else {
+                    cardList
+                }
+            }
+            .overlay {
+                if applying {
+                    BusyOverlay(title: model.busyTitle, log: model.log)
+                }
+            }
+        }
+        .interactiveDismissDisabled(applying)
+        .alert(
+            Brand.name,
+            isPresented: Binding(
+                get: { resultMessage != nil },
+                set: { if !$0 { resultMessage = nil } }
+            )
+        ) {
+            Button(L("OK")) {
+                resultMessage = nil
+                if !resultFailed { dismiss() }
+            }
+        } message: {
+            Text(resultMessage ?? "")
+        }
+        .task {
+            if model.cards.isEmpty {
+                await model.rescan(showSpinner: false)
+            }
+            // Single card: skip the list, straight to the editor.
+            if selectedCardID == nil, model.cards.count == 1 {
+                selectedCardID = model.cards.first?.id
+            }
+        }
+    }
+
+    private var cardList: some View {
+        List {
+            if let error = model.errorText {
+                Section {
+                    Text(error).font(.callout).foregroundStyle(.secondary)
+                    Button(L("Retry")) { Task { await model.rescan() } }
+                } header: {
+                    Label(L("Not connected"), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            } else if model.cards.isEmpty {
+                Section {
+                    HStack { Spacer(); ProgressView(); Spacer() }
+                }
+            } else {
+                Section {
+                    ForEach(model.cards) { card in
+                        Button {
+                            selectedCardID = card.id
+                        } label: {
+                            HStack {
+                                CardRowContent(card: card)
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text(L("Choose a Card"))
+                }
+            }
+        }
+        .navigationTitle(L("Apply to Wallet Card"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(L("Cancel")) { dismiss() }
+            }
+        }
+    }
+
+    private func apply(_ png: Data, to card: WalletCard) {
+        applying = true
+        Task {
+            await model.apply(pngData: png, to: card)
+            applying = false
+            let message = model.alertMessage ?? ""
+            model.alertMessage = nil
+            resultFailed = message.hasPrefix(L("Failed:"))
+            if !resultFailed {
+                CommunityDownloads.shared.discardPending()
+            }
+            resultMessage = message.isEmpty ? L("Done") : message
         }
     }
 }

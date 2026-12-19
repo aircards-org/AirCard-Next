@@ -131,3 +131,8 @@
 "Later" = "Later";
 "If you signed the app yourself, its Bundle ID must match your provisioning profile's App ID (or use a wildcard profile). Reinstalling via AltStore/SideStore, or pasting a sandbox token in About, also fixes this." = "If you signed the app yourself, its Bundle ID must match your provisioning profile's App ID (or use a wildcard profile). Reinstalling via AltStore/SideStore, or pasting a sandbox token in About, also fixes this.";
 "Update check failed" = "Update check failed";
+"Choose a Card" = "Choose a Card";
+"Use Downloaded Card Face" = "Use Downloaded Card Face";
+"Downloaded" = "Downloaded";
+"Save it to Photos." = "Save it to Photos.";
+"Done" = "Done";

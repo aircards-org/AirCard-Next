@@ -110,7 +110,7 @@ struct BackupRow: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 48, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .clipShape(CardArtworkShape())
             } else {
                 Image(systemName: entry.direction == "flash" ? "creditcard" : "arrow.uturn.backward")
                     .font(.system(size: 14, weight: .medium))

@@ -124,6 +124,8 @@ struct BackupRow: View {
                 Text("\(dateText) · " + String(format: L("%d files"), entry.fileCount))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer()
             Button(role: .destructive, action: onDelete) {

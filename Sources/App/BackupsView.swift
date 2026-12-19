@@ -99,6 +99,7 @@ struct BackupRow: View {
     let onRestore: () -> Void
     let onDelete: () -> Void
     @State private var confirm = false
+    @State private var confirmDelete = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -128,13 +129,21 @@ struct BackupRow: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer()
-            Button(role: .destructive, action: onDelete) {
+            Button(role: .destructive) {
+                confirmDelete = true
+            } label: {
                 Image(systemName: "trash")
                     .font(.footnote.weight(.medium))
             }
             .buttonStyle(.borderless)
             .frame(maxHeight: .infinity, alignment: .center)
             .accessibilityLabel(L("Delete"))
+            .confirmationDialog(L("Delete this backup?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(L("Delete"), role: .destructive, action: onDelete)
+                Button(L("Cancel"), role: .cancel) {}
+            } message: {
+                Text(L("Removes this backup. This cannot be undone."))
+            }
             Button(L("Restore")) {
                 confirm = true
             }
@@ -148,10 +157,15 @@ struct BackupRow: View {
                 Text(L("Puts the original pre-write artwork files back."))
             }
         }
-        .swipeActions {
-            Button(role: .destructive, action: onDelete) {
-                Label(L("Delete"), systemImage: "trash")
+        .swipeActions(allowsFullSwipe: false) {
+            // Icon only (no caption under it); the system centers the
+            // icon vertically in the swipe action area.
+            Button(role: .destructive) {
+                confirmDelete = true
+            } label: {
+                Image(systemName: "trash")
             }
+            .accessibilityLabel(L("Delete"))
         }
     }
 }

@@ -41,8 +41,11 @@ final class AppModel: ObservableObject {
     var accessMethod: String { CardStore.shared.accessMethod }
 
     func bootstrap() async {
-        if UITestSeed.seedBackups {
+        if UITestSeed.seedBackups || UITestSeed.seedDownloadFlow {
             if backups.isEmpty { backups = UITestSeed.fakeBackups() }
+            if UITestSeed.seedDownloadFlow && cards.isEmpty {
+                cards = UITestSeed.fakeCards()
+            }
             return
         }
         guard cards.isEmpty else { return }
@@ -104,8 +107,11 @@ final class AppModel: ObservableObject {
     }
 
     func rescan(showSpinner: Bool = true) async {
-        if UITestSeed.seedBackups {
+        if UITestSeed.seedBackups || UITestSeed.seedDownloadFlow {
             if backups.isEmpty { backups = UITestSeed.fakeBackups() }
+            if UITestSeed.seedDownloadFlow && cards.isEmpty {
+                cards = UITestSeed.fakeCards()
+            }
             return
         }
         if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
@@ -127,6 +133,17 @@ final class AppModel: ObservableObject {
     }
 
     func apply(pngData: Data, to card: WalletCard) async {
+        if UITestSeed.seedDownloadFlow {
+            // Flow screenshots: simulate a successful write.
+            busy = true
+            busyTitle = L("Writing") + " \(card.displayName)…"
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            busy = false
+            alertMessage = String(
+                format: L("Wrote %d files (sha256 %@…). Force-quit Wallet and reopen it to refresh the artwork."),
+                3, "abc123def456")
+            return
+        }
         guard !busy else { return }
         busy = true
         busyTitle = L("Writing") + " \(card.displayName)…"

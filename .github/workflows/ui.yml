@@ -1,0 +1,132 @@
+name: UI Verification
+
+# Simulator UI verification: unit tests + XCUITest key paths + a
+# screenshot per case (tabs, update red dot, seeded backup list,
+# delete flow, fresh-install state), uploaded as an artifact.
+#
+# Fix loop: download the "ui-screenshots" artifact, review, fix,
+# re-run this workflow manually. Public repo => standard macOS
+# runners are free; still, run on demand / at release, not per push.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: UI Tests and Screenshots
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    env:
+      SCHEME: AirCardNext
+      DERIVED_DATA: ${{ github.workspace }}/DerivedData
+      RESULT_BUNDLE: ${{ github.workspace }}/TestResults.xcresult
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(ls -1d /Applications/Xcode_*.app | sort -V | tail -n 1)"
+          sudo xcode-select --switch "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        shell: bash
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        shell: bash
+        run: xcodegen generate
+
+      - name: Select available iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          UDID="$(xcrun simctl list devices available | awk '
+            /iPhone/ && !found {
+              if (match($0, /\([0-9A-Fa-f-]{36}\)/)) {
+                print substr($0, RSTART + 1, RLENGTH - 2)
+                found = 1
+              }
+            }')"
+          if [[ -z "$UDID" ]]; then
+            echo "::error::No available iPhone simulator found."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Selected simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit + UI tests with screenshots
+        id: tests
+        shell: bash
+        run: |
+          set -uo pipefail
+          xcodebuild test \
+            -project AirCardNext.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -resultBundlePath "$RESULT_BUNDLE" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild-test.log
+          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Export screenshots from result bundle
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p screenshots
+          # Xcode 16+: export all test attachments (our named PNGs).
+          xcrun xcresulttool export attachments \
+            --path "$RESULT_BUNDLE" \
+            --output-path screenshots || echo "attachment export failed"
+          find screenshots -type f | sort
+          # Keep only PNGs, flattened, for a tidy artifact.
+          mkdir -p ui-screenshots
+          find screenshots -name '*.png' -exec cp {} ui-screenshots/ \; || true
+          ls -la ui-screenshots || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: ui-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload test log and result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: |
+            xcodebuild-test.log
+            TestResults.xcresult
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail if tests failed
+        if: steps.tests.outputs.exit_code != '0'
+        shell: bash
+        run: |
+          echo "::error::xcodebuild test failed (see ui-test-results artifact)."
+          exit 1

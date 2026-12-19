@@ -62,11 +62,17 @@ final class ScreenshotTests: XCTestCase {
                                     "each backup row needs a delete button")
         snap(app, "03-backups-seeded")
 
-        // Functional check: deleting a row removes it.
+        // Functional check: deleting a row asks for confirmation first
+        // (same dialog interaction as Restore), then removes it.
         deleteButtons.firstMatch.tap()
+        let confirmDelete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 5),
+                      "delete confirmation dialog missing")
+        snap(app, "04-backups-delete-confirm")
+        confirmDelete.tap()
         XCTAssertTrue(app.staticTexts["Aurora Bank"].waitForNonExistence(timeout: 5),
                       "deleted backup row still visible")
-        snap(app, "04-backups-after-delete")
+        snap(app, "05-backups-after-delete")
 
         tapTab(app, "About")
         XCTAssertTrue(app.buttons["Check for Updates"].waitForExistence(timeout: 10)
@@ -74,7 +80,7 @@ final class ScreenshotTests: XCTestCase {
                             NSPredicate(format: "label CONTAINS %@", "99.0.0"))
                             .firstMatch.waitForExistence(timeout: 5),
                       "About update row missing")
-        snap(app, "05-about-update-red-dot")
+        snap(app, "06-about-update-red-dot")
     }
 
     /// Unseeded run: fresh-install state (empty backups, no update).

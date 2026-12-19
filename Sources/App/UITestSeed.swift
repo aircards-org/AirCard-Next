@@ -15,6 +15,11 @@ enum UITestSeed {
     static var isUITest: Bool { has("-uiTest") }
     static var seedUpdate: Bool { has("-uiTestSeedUpdate") }
     static var seedBackups: Bool { has("-uiTestSeedBackups") }
+    /// Download -> apply flow screenshots: fake community page,
+    /// fake wallet cards, fake downloaded artwork.
+    static var seedDownloadFlow: Bool { has("-uiTestSeedDownloadFlow") }
+    static var seedDownloading: Bool { has("-uiTestSeedDownloading") }
+    static var seedDownloaded: Bool { has("-uiTestSeedDownloaded") }
 
     private static func has(_ flag: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(flag)
@@ -34,6 +39,69 @@ enum UITestSeed {
                         createdAt: now.addingTimeInterval(-172800), fileCount: 2,
                         direction: "restore", thumbnailData: thumbnail(hue: 0.78)),
         ]
+    }
+
+    /// Fake wallet cards for the apply sheet card list.
+    static func fakeCards() -> [WalletCard] {
+        [
+            WalletCard(id: "uitest-card-1", directory: "/tmp/uitest-1",
+                       organization: "Aurora Bank", title: "Aurora Bank Platinum",
+                       network: "Visa", passType: "paymentpass.com.apple",
+                       thumbnailPNG: thumbnail(hue: 0.58), appliedAt: nil,
+                       artworkHash: "-"),
+            WalletCard(id: "uitest-card-2", directory: "/tmp/uitest-2",
+                       organization: "Metro Transit", title: "Metro Transit Card",
+                       network: "", passType: "paymentpass.com.apple.cn",
+                       thumbnailPNG: thumbnail(hue: 0.08), appliedAt: nil,
+                       artworkHash: "-"),
+            WalletCard(id: "uitest-card-3", directory: "/tmp/uitest-3",
+                       organization: "Skyline Rewards", title: "Skyline Rewards",
+                       network: "Mastercard", passType: "paymentpass.com.apple",
+                       thumbnailPNG: thumbnail(hue: 0.78), appliedAt: nil,
+                       artworkHash: "-"),
+        ]
+    }
+
+    /// Generated card artwork standing in for a downloaded file.
+    static func fakeDownloadedImageURL() -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("uitest-downloaded-card.png")
+        let size = CGSize(width: 1536, height: 969)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { ctx in
+            let colors = [UIColor(red: 0.10, green: 0.35, blue: 0.85, alpha: 1).cgColor,
+                          UIColor(red: 0.55, green: 0.20, blue: 0.85, alpha: 1).cgColor,
+                          UIColor(red: 0.95, green: 0.45, blue: 0.25, alpha: 1).cgColor]
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                      colors: colors as CFArray,
+                                      locations: [0, 0.55, 1])!
+            ctx.cgContext.drawLinearGradient(
+                gradient, start: .zero,
+                end: CGPoint(x: size.width, y: size.height), options: [])
+            UIColor.white.withAlphaComponent(0.85).setFill()
+            ("AURORA" as NSString).draw(
+                at: CGPoint(x: 90, y: 80),
+                withAttributes: [.font: UIFont.boldSystemFont(ofSize: 92),
+                                 .foregroundColor: UIColor.white])
+            UIColor.white.withAlphaComponent(0.25).setFill()
+            ctx.cgContext.fillEllipse(in: CGRect(x: size.width - 520, y: -180,
+                                                 width: 640, height: 640))
+        }
+        try? image.pngData()?.write(to: url)
+        return url
+    }
+
+    /// Stand-in community page (CI runners hit a Cloudflare
+    /// challenge on the real site): card detail + Download button.
+    static var fakeCommunityHTML: String {
+        "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
+        + "body{font-family:-apple-system,sans-serif;margin:0;padding:20px;background:#f5f5f7;color:#111}"
+        + "h1{font-size:22px}.sub{color:#888;font-size:14px}"
+        + ".card{aspect-ratio:1.586;border-radius:18px;margin:18px 0;background:linear-gradient(120deg,#1a59d9,#8c33d9 55%,#f27340);color:#fff;padding:22px;box-sizing:border-box;font-weight:700;font-size:26px;letter-spacing:2px}"
+        + "button{width:100%;padding:15px;border:0;border-radius:14px;background:#111;color:#fff;font-size:17px;font-weight:600}"
+        + "</style></head><body><h1>Aurora Gradient</h1>"
+        + "<div class=\"sub\">Card face · Free</div>"
+        + "<div class=\"card\">AURORA</div><button>Download</button></body></html>"
     }
 
     private static func thumbnail(hue: CGFloat) -> Data? {

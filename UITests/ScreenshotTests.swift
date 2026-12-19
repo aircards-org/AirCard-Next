@@ -62,6 +62,13 @@ final class ScreenshotTests: XCTestCase {
                                     "each backup row needs a delete button")
         snap(app, "03-backups-seeded")
 
+        // Swipe action shows the trash icon only (no caption), centered.
+        app.staticTexts["Aurora Bank"].swipeLeft()
+        sleep(1)
+        snap(app, "03b-backups-swipe-delete")
+        app.staticTexts["Aurora Bank"].swipeRight()
+        sleep(1)
+
         // Functional check: deleting a row asks for confirmation first
         // (same dialog interaction as Restore), then removes it.
         deleteButtons.firstMatch.tap()

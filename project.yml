@@ -55,6 +55,22 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
 
+  AirCardNextUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: AirCardNext
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.aircards.next.UITests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+
 schemes:
   AirCardNext:
     build:
@@ -66,3 +82,4 @@ schemes:
       config: Debug
       targets:
         - name: AirCardNextTests
+        - name: AirCardNextUITests

@@ -194,6 +194,59 @@ private final class CommunityWebStore: NSObject, ObservableObject {
         )
         configuration.userContentController.addUserScript(noFileShare)
 
+        // The site fetches the high-res image first and only then
+        // triggers the anchor download, so WKDownload starts near
+        // the END of the wait: showing "Downloading…" from
+        // didBecome-download left the tap looking dead for seconds,
+        // then flashed the overlay briefly. Report the tap (and the
+        // site's own busy state) to native instead, so the overlay
+        // covers the whole preparation.
+        configuration.userContentController.add(
+            coordinator, name: "aircardDownload"
+        )
+        let downloadTap = WKUserScript(
+            source: """
+            (() => {
+              const post = (state) => {
+                try {
+                  window.webkit.messageHandlers.aircardDownload
+                    .postMessage(state);
+                } catch (e) {}
+              };
+              document.addEventListener('click', (event) => {
+                if (event.target.closest(
+                  '[data-card-download], .wp-downloads button, ' +
+                  '.paid-download-control button')) {
+                  post('started');
+                }
+              }, true);
+              const busyText = /Downloading|正在下载|正在下載|ダウンロード中|다운로드 중|Wird heruntergeladen|Descargando|A descarregar/;
+              new MutationObserver((records) => {
+                for (const record of records) {
+                  const el = record.target;
+                  if (record.attributeName === 'data-downloading') {
+                    if (!el.hasAttribute('data-downloading')) {
+                      post('ended');
+                    }
+                  } else if (el.getAttribute('aria-busy') === 'true'
+                             && busyText.test(el.textContent || '')) {
+                    post('started');
+                  } else if (el.getAttribute('aria-busy') === 'false') {
+                    post('ended');
+                  }
+                }
+              }).observe(document.documentElement, {
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['aria-busy', 'data-downloading'],
+              });
+            })();
+            """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+        configuration.userContentController.addUserScript(downloadTap)
+
         webView = WKWebView(frame: .zero, configuration: configuration)
 
         super.init()
@@ -308,8 +361,58 @@ private final class CommunityWebStore: NSObject, ObservableObject {
 private final class CommunityWebCoordinator: NSObject,
                                              WKNavigationDelegate,
                                              WKUIDelegate,
-                                             WKDownloadDelegate {
+                                             WKDownloadDelegate,
+                                             WKScriptMessageHandler {
     weak var store: CommunityWebStore?
+
+    /// The site is still preparing a download (fetching the image)
+    /// before WKDownload exists. Drives the same overlay so the
+    /// tap gets immediate feedback.
+    private var isPreparingDownload = false
+    private var preparationClearWork: DispatchWorkItem?
+
+    private func refreshDownloading() {
+        store?.isDownloading = isPreparingDownload || !downloads.isEmpty
+    }
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
+        guard message.name == "aircardDownload",
+              let state = message.body as? String else {
+            return
+        }
+        if state == "started" {
+            preparationClearWork?.cancel()
+            isPreparingDownload = true
+            refreshDownloading()
+            // Safety net: never leave the overlay up if the site
+            // flow dies without an 'ended' or a WKDownload.
+            let work = DispatchWorkItem { [weak self] in
+                self?.isPreparingDownload = false
+                self?.refreshDownloading()
+            }
+            preparationClearWork = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 90, execute: work
+            )
+        } else if state == "ended" {
+            // The anchor click that starts WKDownload races this
+            // signal; keep the overlay briefly so it does not
+            // flicker off before the download registers. A finish
+            // or failure inside the grace clears it immediately.
+            preparationClearWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                self?.isPreparingDownload = false
+                self?.refreshDownloading()
+            }
+            preparationClearWork = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 1.5, execute: work
+            )
+        }
+    }
 
     private struct DownloadRecord {
         var mimeType: String?
@@ -503,7 +606,7 @@ private final class CommunityWebCoordinator: NSObject,
         )
 
         download.delegate = self
-        store?.isDownloading = true
+        refreshDownloading()
     }
 
     func download(
@@ -532,7 +635,9 @@ private final class CommunityWebCoordinator: NSObject,
         let identifier = ObjectIdentifier(download)
         let record = downloads.removeValue(forKey: identifier)
 
-        store?.isDownloading = !downloads.isEmpty
+        preparationClearWork?.cancel()
+        isPreparingDownload = false
+        refreshDownloading()
 
         guard let record = record,
               let url = record.destinationURL else {
@@ -568,7 +673,9 @@ private final class CommunityWebCoordinator: NSObject,
         let identifier = ObjectIdentifier(download)
         downloads.removeValue(forKey: identifier)
 
-        store?.isDownloading = !downloads.isEmpty
+        preparationClearWork?.cancel()
+        isPreparingDownload = false
+        refreshDownloading()
 
         let nsError = error as NSError
 

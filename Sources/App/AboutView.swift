@@ -321,8 +321,7 @@ struct DiagnosticsView: View {
     private func run() async {
         running = true
         await model.runDiagnostics()
-        text = "# Wallet
-" + model.diagnostics
+        text = "# Wallet\n" + model.diagnostics
         running = false
     }
 }

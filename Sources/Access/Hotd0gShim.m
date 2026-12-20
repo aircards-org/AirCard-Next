@@ -45,6 +45,7 @@
 #endif
 
 extern int64_t sandbox_extension_consume(const char *token);
+extern int sandbox_extension_release(int64_t handle);
 
 @class FPSandboxingURLWrapper;
 
@@ -975,6 +976,8 @@ static NSDictionary *hd_photos_grant(NSString *path) {
     }
     const char *target = canonical.fileSystemRepresentation;
     if (!target || access(target, R_OK) != 0) {
+        // Do not leave the consumed extension outstanding on failure.
+        sandbox_extension_release(handle);
         return @{ @"ok": @NO, @"stage": @"verify",
                   @"detail": [NSString stringWithFormat:@"granted scope does not cover %@", canonical] };
     }
@@ -1059,6 +1062,13 @@ NSDictionary *hd_grant_path(NSString *path) {
                 photosGrant = hd_photos_grant(@"/private/var/mobile/Library");
             }
             if ([photosGrant[@"ok"] boolValue]) return photosGrant;
+            // Surface the final attempt's failure (e.g. an interrupted
+            // connection), keeping the first error as context.
+            return @{ @"ok": @NO,
+                      @"stage": photosGrant[@"stage"] ?: @"resolve",
+                      @"detail": [NSString stringWithFormat:@"%@ (LocalStorage: %@)",
+                                  photosGrant[@"detail"] ?: @"Photos traversal failed",
+                                  grant[@"detail"] ?: @"?"] };
         }
         return grant;
     }
@@ -1121,24 +1131,29 @@ NSDictionary *hd_read_file(NSString *path) {
     if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
 
     const char *filePath = canonical.fileSystemRepresentation;
-    int fd = filePath ? open(filePath, O_RDONLY) : -1;
-    if (fd < 0 && (errno == EACCES || errno == EPERM)) {
+    int fd = -1;
+    int openErrno = EINVAL;
+    if (filePath) {
+        do { fd = open(filePath, O_RDONLY); } while (fd < 0 && errno == EINTR);
+        openErrno = errno;
+    }
+    if (fd < 0 && (openErrno == EACCES || openErrno == EPERM)) {
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
-        if ([grant[@"ok"] boolValue]) {
-            fd = filePath ? open(filePath, O_RDONLY) : -1;
-        }
+        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
+        do { fd = open(filePath, O_RDONLY); } while (fd < 0 && errno == EINTR);
+        openErrno = errno;
     }
     if (fd < 0) {
-        int code = filePath ? errno : EINVAL;
-        return @{ @"ok": @NO, @"stage": @"open", @"errnoValue": @(code),
-                  @"detail": ErrnoDetail(code) };
+        return @{ @"ok": @NO, @"stage": @"open", @"errnoValue": @(openErrno),
+                  @"detail": ErrnoDetail(openErrno) };
     }
 
     NSMutableData *data = [NSMutableData data];
     uint8_t buffer[65536];
     for (;;) {
         ssize_t count = read(fd, buffer, sizeof(buffer));
+        if (count < 0 && errno == EINTR) continue;
         if (count < 0) {
             int code = errno;
             close(fd);
@@ -1164,20 +1179,21 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
 
     const char *filePath = canonical.fileSystemRepresentation;
     int fd = -1;
+    int openErrno = EINVAL;
     if (filePath) {
         do { fd = open(filePath, O_WRONLY); } while (fd < 0 && errno == EINTR);
+        openErrno = errno;
     }
-    if (fd < 0 && (errno == EACCES || errno == EPERM)) {
+    if (fd < 0 && (openErrno == EACCES || openErrno == EPERM)) {
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
-        if ([grant[@"ok"] boolValue] && filePath) {
-            do { fd = open(filePath, O_WRONLY); } while (fd < 0 && errno == EINTR);
-        }
+        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
+        do { fd = open(filePath, O_WRONLY); } while (fd < 0 && errno == EINTR);
+        openErrno = errno;
     }
     if (fd < 0) {
-        int code = filePath ? errno : EINVAL;
-        return @{ @"ok": @NO, @"stage": @"open", @"errnoValue": @(code),
-                  @"detail": ErrnoDetail(code) };
+        return @{ @"ok": @NO, @"stage": @"open", @"errnoValue": @(openErrno),
+                  @"detail": ErrnoDetail(openErrno) };
     }
 
     const uint8_t *bytes = data.bytes;
@@ -1233,15 +1249,16 @@ NSDictionary *hd_file_flags(NSString *path) {
     const char *filePath = canonical.fileSystemRepresentation;
     struct stat info;
     int rc = filePath ? lstat(filePath, &info) : -1;
-    if (rc != 0 && (errno == EACCES || errno == EPERM)) {
+    int statErrno = filePath ? errno : EINVAL;
+    if (rc != 0 && (statErrno == EACCES || statErrno == EPERM)) {
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
-        if ([grant[@"ok"] boolValue]) {
-            rc = filePath ? lstat(filePath, &info) : -1;
-        }
+        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
+        rc = lstat(filePath, &info);
+        statErrno = errno;
     }
     if (rc != 0) {
-        int code = filePath ? errno : EINVAL;
+        int code = statErrno;
         return @{ @"ok": @NO, @"stage": @"lstat", @"errnoValue": @(code),
                   @"detail": ErrnoDetail(code) };
     }
@@ -1263,15 +1280,16 @@ NSDictionary *hd_set_file_locked(NSString *path, BOOL locked) {
     const char *filePath = canonical.fileSystemRepresentation;
     struct stat info;
     int rc = filePath ? lstat(filePath, &info) : -1;
-    if (rc != 0 && (errno == EACCES || errno == EPERM)) {
+    int statErrno = filePath ? errno : EINVAL;
+    if (rc != 0 && (statErrno == EACCES || statErrno == EPERM)) {
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
-        if ([grant[@"ok"] boolValue]) {
-            rc = filePath ? lstat(filePath, &info) : -1;
-        }
+        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
+        rc = lstat(filePath, &info);
+        statErrno = errno;
     }
     if (rc != 0) {
-        int code = filePath ? errno : EINVAL;
+        int code = statErrno;
         return @{ @"ok": @NO, @"stage": @"lstat", @"errnoValue": @(code),
                   @"detail": ErrnoDetail(code) };
     }
@@ -1285,16 +1303,17 @@ NSDictionary *hd_set_file_locked(NSString *path, BOOL locked) {
     }
 
     rc = filePath ? chflags(filePath, wanted) : -1;
-    if (rc != 0 && (errno == EACCES || errno == EPERM)) {
+    int chflagsErrno = filePath ? errno : EINVAL;
+    if (rc != 0 && (chflagsErrno == EACCES || chflagsErrno == EPERM)) {
         // A stale access grant also shows up as EPERM, so renew it once.
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
-        if ([grant[@"ok"] boolValue]) {
-            rc = filePath ? chflags(filePath, wanted) : -1;
-        }
+        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
+        rc = chflags(filePath, wanted);
+        chflagsErrno = errno;
     }
     if (rc != 0) {
-        int code = filePath ? errno : EINVAL;
+        int code = chflagsErrno;
         L(@"chflags %@ failed: %@", canonical, ErrnoDetail(code));
         return @{ @"ok": @NO, @"stage": @"chflags", @"errnoValue": @(code),
                   @"detail": ErrnoDetail(code) };

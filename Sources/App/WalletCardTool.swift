@@ -290,6 +290,29 @@ struct CardDetailView: View {
     }
 }
 
+/// Row-friendly pressed feedback for Buttons inside a List, where
+/// `.plain` gives no highlight. Dims and slightly scales the label
+/// while pressed. Reduce Motion drops the scale and keeps the dim.
+struct PressableRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PressableRowBody(configuration: configuration)
+    }
+
+    private struct PressableRowBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .opacity(configuration.isPressed ? 0.55 : 1)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+        }
+    }
+}
+
 struct CardRowContent: View {
     let card: WalletCard
 
@@ -391,14 +414,17 @@ struct SkinPreviewContent: View {
                                     .resizable()
                                     .frame(width: w, height: h)
                                     .offset(offset)
+                                    .transition(.opacity)
                             } else {
                                 ProgressView()
+                                    .transition(.opacity)
                             }
 
                             if isInteracting {
                                 CropGridOverlay()
                             }
                         }
+                        .animation(.easeOut(duration: 0.25), value: normalized == nil)
                         .frame(width: vp.width, height: vp.height)
                         .clipped()
                         .clipShape(CardArtworkShape())

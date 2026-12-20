@@ -1186,6 +1186,30 @@ private struct ApplyDownloadedCardFaceSheet: View {
     @State private var applying = false
     @State private var resultMessage: String?
     @State private var resultFailed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// List <-> editor swap. Slide plus fade normally, fade only under
+    /// Reduce Motion.
+    private var swapAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2)
+                     : .spring(response: 0.38, dampingFraction: 0.9)
+    }
+
+    private var editorTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity)
+    }
+
+    private var listTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity)
+    }
+
+    private func select(_ id: String?, animated: Bool = true) {
+        if animated {
+            withAnimation(swapAnimation) { selectedCardID = id }
+        } else {
+            selectedCardID = id
+        }
+    }
 
     private var image: UIImage? {
         UIImage(contentsOfFile: fileURL.path)
@@ -1197,17 +1221,21 @@ private struct ApplyDownloadedCardFaceSheet: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            // ZStack so list and editor overlap while sliding instead
+            // of stacking in a Group during the transition.
+            ZStack {
                 if let card = selectedCard, let image {
                     SkinPreviewContent(
                         card: card,
                         image: image,
                         onApply: { png in apply(png, to: card) },
                         onClose: { dismiss() },
-                        onBack: { selectedCardID = nil }
+                        onBack: { select(nil) }
                     )
+                    .transition(editorTransition)
                 } else {
                     cardList
+                        .transition(listTransition)
                 }
             }
             .overlay {
@@ -1232,12 +1260,15 @@ private struct ApplyDownloadedCardFaceSheet: View {
             Text(resultMessage ?? "")
         }
         .task {
-            if model.cards.isEmpty {
+            let hadToScan = model.cards.isEmpty
+            if hadToScan {
                 await model.rescan(showSpinner: false)
             }
             // Single card: skip the list, straight to the editor.
+            // Instant when cards were already loaded (no list flash to
+            // animate away from); animated after a visible spinner.
             if selectedCardID == nil, model.cards.count == 1 {
-                selectedCardID = model.cards.first?.id
+                select(model.cards.first?.id, animated: hadToScan)
             }
         }
     }
@@ -1260,7 +1291,7 @@ private struct ApplyDownloadedCardFaceSheet: View {
                 Section {
                     ForEach(model.cards) { card in
                         Button {
-                            selectedCardID = card.id
+                            select(card.id)
                         } label: {
                             HStack {
                                 CardRowContent(card: card)
@@ -1269,7 +1300,7 @@ private struct ApplyDownloadedCardFaceSheet: View {
                                     .foregroundStyle(.tertiary)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableRowButtonStyle())
                     }
                 } header: {
                     Text(L("Choose a Card"))

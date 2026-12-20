@@ -255,7 +255,7 @@ final class CardStore {
         for (name, data) in skins.sorted(by: { $0.key < $1.key }) {
             let target = passDir + "/" + name
             do {
-                try data.write(to: URL(fileURLWithPath: target))
+                try Hotd0g.writeVerified(target, data, creating: true)
                 written += 1
             } catch {
                 throw CardStoreError.io(String(format: L("Writing %@ failed: %@"), name, error.localizedDescription))
@@ -412,10 +412,8 @@ final class CardStore {
         var restored = 0
         for (target, original) in operations {
             if let original {
-                try original.write(to: target)
-                guard try Data(contentsOf: target) == original else {
-                    throw CardStoreError.io(String(format: L("Restore verification failed: %@"), target.lastPathComponent))
-                }
+                // writeVerified readback-verifies and rolls back on failure.
+                try Hotd0g.writeVerified(target.path, original, creating: true)
                 restored += 1
             } else if fm.fileExists(atPath: target.path) {
                 try fm.removeItem(at: target)

@@ -903,6 +903,90 @@ static NSDictionary *hd_fid_grant(NSString *path) {
     return GrantFid(inode);
 }
 
+/// PhotosFileProvider path traversal. The daemon resolves the forged fpid out
+/// of its own tree and returns a scope token for the target path, which is what
+/// lets the process reach Containers/Media/Library without a sandbox exception.
+static NSDictionary *hd_photos_grant(NSString *path) {
+    NSString *mediaRoot = @"/private/var/mobile/Media";
+    NSString *libraryRoot = @"/private/var/mobile/Library";
+    NSString *containersRoot = @"/private/var/mobile/Containers";
+    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
+    if (!canonical.length) {
+        return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
+    }
+    NSDictionary *connection = hd_connect();
+    if (![connection[@"ok"] boolValue]) return connection;
+    if (ConnectionLost()) {
+        return @{ @"ok": @NO, @"stage": @"interrupted",
+                  @"detail": @"the XPC connection was interrupted" };
+    }
+
+    NSString *relative = nil;
+    if ([canonical isEqualToString:mediaRoot] ||
+        [canonical hasPrefix:[mediaRoot stringByAppendingString:@"/"]]) {
+        relative = @"../../../../../Media";
+        if (canonical.length > mediaRoot.length)
+            relative = [relative stringByAppendingString:[canonical substringFromIndex:mediaRoot.length]];
+    } else if ([canonical isEqualToString:libraryRoot] ||
+               [canonical hasPrefix:[libraryRoot stringByAppendingString:@"/"]]) {
+        relative = @"../../../../../Library";
+        if (canonical.length > libraryRoot.length)
+            relative = [relative stringByAppendingString:[canonical substringFromIndex:libraryRoot.length]];
+    } else if ([canonical hasPrefix:[containersRoot stringByAppendingString:@"/"]]) {
+        relative = [@"../../../../" stringByAppendingString:
+                    [canonical substringFromIndex:containersRoot.length + 1]];
+    } else {
+        return @{ @"ok": @NO, @"stage": @"path",
+                  @"detail": @"path must be under Media, Library or Containers" };
+    }
+
+    NSData *carrier = nil;
+    NSString *blob = nil;
+    NSString *domain = nil;
+    if (!FPCarrier(&carrier, &blob, &domain)) {
+        return @{ @"ok": @NO, @"stage": @"carrier",
+                  @"detail": @"could not build the carrier bookmark" };
+    }
+    NSString *fpid = FPIDMake(blob, @"com.apple.mobileslideshow.PhotosFileProvider", @"", relative);
+    NSString *forgeError = nil;
+    NSData *forged = RebuildWithKey(carrier, 0x2070,
+                                    [fpid dataUsingEncoding:NSUTF8StringEncoding],
+                                    0x0101, NO, &forgeError);
+    if (!forged) {
+        return @{ @"ok": @NO, @"stage": @"forge",
+                  @"detail": forgeError ?: @"could not forge the bookmark" };
+    }
+
+    NSString *url = nil;
+    NSString *error = nil;
+    NSData *scope = nil;
+    if (!ResolveOnceTimeout(forged, &url, &scope, &error, 8)) {
+        if (ConnectionLost()) {
+            return @{ @"ok": @NO, @"stage": @"interrupted",
+                      @"detail": @"the XPC connection was interrupted" };
+        }
+        return @{ @"ok": @NO, @"stage": @"resolve",
+                  @"detail": error.length ? error : @"no scope token in the reply" };
+    }
+    int64_t handle = ConsumeScope(scope);
+    if (handle < 0) {
+        return @{ @"ok": @NO, @"stage": @"consume",
+                  @"detail": @"the sandbox extension could not be consumed" };
+    }
+    const char *target = canonical.fileSystemRepresentation;
+    if (!target || access(target, R_OK) != 0) {
+        return @{ @"ok": @NO, @"stage": @"verify",
+                  @"detail": [NSString stringWithFormat:@"granted scope does not cover %@", canonical] };
+    }
+    NSString *resolved = NormalizedPrivatePath([url stringByStandardizingPath]);
+    L(@"grant(photos %@): %@ (handle %lld, token %@)", relative,
+      resolved.length ? resolved : canonical, handle, TokenClass(scope));
+    return @{ @"ok": @YES, @"stage": @"done",
+              @"path": resolved.length ? resolved : canonical,
+              @"handle": @(handle),
+              @"tokenClass": TokenClass(scope) };
+}
+
 static NSDictionary *hd_bookmark_grant(NSString *path) {
     struct stat status;
     if (lstat(path.fileSystemRepresentation, &status) != 0) {
@@ -963,6 +1047,18 @@ NSDictionary *hd_grant_path(NSString *path) {
             ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
             L(@"grant %@ failed (%@), falling back to Library", canonical, grant[@"detail"]);
             grant = hd_fid_grant(@"/private/var/mobile/Library");
+        }
+        // On iOS 17/18, LocalStorage fid= grants for Library can fail with
+        // NSFileProviderErrorDomain -1005; fall back to the Photos traversal route.
+        if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
+            L(@"grant %@ via LocalStorage failed (%@), falling back to Photos traversal",
+              canonical, grant[@"detail"] ?: @"?");
+            NSDictionary *photosGrant = hd_photos_grant(canonical);
+            if (![photosGrant[@"ok"] boolValue] && !ConnectionLost() &&
+                ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
+                photosGrant = hd_photos_grant(@"/private/var/mobile/Library");
+            }
+            if ([photosGrant[@"ok"] boolValue]) return photosGrant;
         }
         return grant;
     }
@@ -1067,12 +1163,15 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
     if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
 
     const char *filePath = canonical.fileSystemRepresentation;
-    int fd = filePath ? open(filePath, O_WRONLY | O_TRUNC) : -1;
+    int fd = -1;
+    if (filePath) {
+        do { fd = open(filePath, O_WRONLY); } while (fd < 0 && errno == EINTR);
+    }
     if (fd < 0 && (errno == EACCES || errno == EPERM)) {
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
-        if ([grant[@"ok"] boolValue]) {
-            fd = filePath ? open(filePath, O_WRONLY | O_TRUNC) : -1;
+        if ([grant[@"ok"] boolValue] && filePath) {
+            do { fd = open(filePath, O_WRONLY); } while (fd < 0 && errno == EINTR);
         }
     }
     if (fd < 0) {
@@ -1085,6 +1184,7 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
     NSUInteger remaining = data.length;
     while (remaining > 0) {
         ssize_t count = write(fd, bytes, remaining);
+        if (count < 0 && errno == EINTR) continue;
         if (count <= 0) {
             int code = (count < 0) ? errno : EIO;
             close(fd);
@@ -1094,8 +1194,27 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
         bytes += count;
         remaining -= (NSUInteger)count;
     }
-    fsync(fd);
-    close(fd);
+    int truncRes = 0;
+    do { truncRes = ftruncate(fd, (off_t)data.length); } while (truncRes < 0 && errno == EINTR);
+    if (truncRes != 0) {
+        int code = errno;
+        close(fd);
+        return @{ @"ok": @NO, @"stage": @"write", @"errnoValue": @(code),
+                  @"detail": ErrnoDetail(code) };
+    }
+    int syncRes = 0;
+    do { syncRes = fsync(fd); } while (syncRes < 0 && errno == EINTR);
+    if (syncRes != 0) {
+        int code = errno;
+        close(fd);
+        return @{ @"ok": @NO, @"stage": @"write", @"errnoValue": @(code),
+                  @"detail": ErrnoDetail(code) };
+    }
+    if (close(fd) != 0) {
+        int code = errno;
+        return @{ @"ok": @NO, @"stage": @"write", @"errnoValue": @(code),
+                  @"detail": ErrnoDetail(code) };
+    }
     L(@"write %@: %lu bytes", canonical, (unsigned long)data.length);
     return @{ @"ok": @YES, @"stage": @"done" };
 }

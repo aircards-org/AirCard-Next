@@ -312,6 +312,18 @@ enum Hotd0g {
             // The pre-read needs the same directory access as the write.
             try grant((path as NSString).deletingLastPathComponent)
         }
+        // Identity guard: never follow a symlink, and only roll back the
+        // exact file this operation touched. A dangling symlink reads as
+        // absent, so without this a failed create would unlink it.
+        func identity() -> (dev: dev_t, ino: ino_t, isSymlink: Bool)? {
+            var st = stat()
+            guard lstat(path, &st) == 0 else { return nil }
+            return (st.st_dev, st.st_ino, (st.st_mode & S_IFMT) == S_IFLNK)
+        }
+        if let before = identity(), before.isSymlink {
+            throw Hotd0gError.io("refusing to write through symlink \((path as NSString).lastPathComponent)")
+        }
+        let beforeIdentity = identity()
         let previous = try readOptional(path)
         do {
             if creating {
@@ -325,6 +337,15 @@ enum Hotd0g {
         } catch {
             // Roll back through the same mechanism as the forward write,
             // and verify it; surface a compound error if rollback fails.
+            // Skip rollback entirely when the file identity changed under
+            // us (concurrent replacement) — restoring by pathname would
+            // destroy someone else's update.
+            if let beforeIdentity {
+                guard let now = identity(), now.dev == beforeIdentity.dev,
+                      now.ino == beforeIdentity.ino, !now.isSymlink else {
+                    throw Hotd0gError.io("\(error.localizedDescription); file changed concurrently, rollback skipped")
+                }
+            }
             do {
                 if let previous {
                     if creating {
@@ -336,7 +357,16 @@ enum Hotd0g {
                         throw Hotd0gError.io("rollback readback mismatch")
                     }
                 } else if creating {
-                    try Self.remove(path)
+                    // Only delete a file whose contents look like our own
+                    // (possibly partial) forward write; unrelated content
+                    // means someone else created it meanwhile.
+                    if let actual = try readOptional(path) {
+                        if data.starts(with: actual) {
+                            try Self.remove(path)
+                        } else {
+                            throw Hotd0gError.io("file created concurrently, rollback skipped")
+                        }
+                    }
                 }
             } catch let rollbackError {
                 throw Hotd0gError.io("\(error.localizedDescription); rollback also failed: \(rollbackError.localizedDescription)")

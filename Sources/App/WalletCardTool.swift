@@ -10,19 +10,23 @@ import UIKit
 
 /// Card artwork corner shape matching the aircards.org design token
 /// --ac-radius-card (3.714953271% / 3.714953271% * 1.585139319, the
-/// ISO ID-1 corner): elliptical radii proportional to the displayed
-/// size, circular arc like CSS border-radius. A fixed point radius
+/// ISO ID-1 corner): radius proportional to the displayed size,
+/// circular arc like CSS border-radius. A fixed point radius
 /// looks too round on small thumbnails and too square on large art.
 struct CardArtworkShape: InsettableShape {
     var insetAmount: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
+        // Single circular radius: at card aspect the two token radii
+        // are equal in points, and taking the min keeps corners
+        // circular (never elliptical) if a container's rect is even
+        // slightly off card aspect. Radius is derived from the
+        // un-inset rect so strokeBorder stays concentric.
+        let radius = min(rect.width * 0.03714953271,
+                         rect.height * 0.0588924)
         let rect = rect.insetBy(dx: insetAmount, dy: insetAmount)
         return RoundedRectangle(
-            cornerSize: CGSize(
-                width: rect.width * 0.03714953271,
-                height: rect.height * 0.0588924
-            ),
+            cornerRadius: max(0, radius - insetAmount),
             style: .circular
         ).path(in: rect)
     }
@@ -402,6 +406,13 @@ struct SkinPreviewContent: View {
     var body: some View {
             List {
                 Section {
+                    // Explicit card-aspect box: the clip and stroke
+                    // below apply to this box itself, so the corner
+                    // radius never depends on the size a greedy
+                    // GeometryReader happens to receive from the List.
+                    Color.clear
+                        .aspectRatio(cardAspect, contentMode: .fit)
+                        .overlay {
                     GeometryReader { geo in
                         let vp = geo.size
                         ZStack {
@@ -426,12 +437,6 @@ struct SkinPreviewContent: View {
                         }
                         .animation(.easeOut(duration: 0.25), value: normalized == nil)
                         .frame(width: vp.width, height: vp.height)
-                        .clipped()
-                        .clipShape(CardArtworkShape())
-                        .overlay(
-                            CardArtworkShape()
-                                .strokeBorder(Color.primary.opacity(isInteracting ? 0.35 : 0.12), lineWidth: 1)
-                        )
                         .contentShape(Rectangle())
                         .gesture(
                             DragGesture(minimumDistance: 0)
@@ -464,7 +469,12 @@ struct SkinPreviewContent: View {
                         )
                         .onGeometryChange(for: CGSize.self) { $0.size } action: { resizeViewport(to: $0) }
                     }
-                    .aspectRatio(cardAspect, contentMode: .fit)
+                        }
+                        .clipShape(CardArtworkShape())
+                        .overlay(
+                            CardArtworkShape()
+                                .strokeBorder(Color.primary.opacity(isInteracting ? 0.35 : 0.12), lineWidth: 1)
+                        )
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } footer: {

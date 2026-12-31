@@ -1,0 +1,101 @@
+name: Bug report
+description: Report a problem with AirCard Next. Please fill in every field — reports without version and install details cannot be diagnosed and may be closed.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. AirCard Next supports **iOS 26.0–27.3.1**. Before filing, please check the [install guide](https://aircards.org/en/guide/) and make sure you are on the [latest release](https://github.com/aircards-org/AirCard-Next/releases/latest). For general help, ask in our [Discord](https://discord.gg/tUfT4CRJmH) instead.
+  - type: input
+    id: ios-version
+    attributes:
+      label: iOS version
+      description: Exact version from Settings > General > About (for example 27.2.1). Include the build number for betas.
+      placeholder: "27.2.1"
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: AirCard Next version
+      description: The version you installed (for example v0.2.9). If you built from source, give the commit.
+      placeholder: "v0.2.9"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: "iPhone 17 Pro"
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How did you install AirCard Next?
+      options:
+        - AltStore
+        - SideStore
+        - Xcode (self-signed IPA or built from source)
+        - Other (explain below)
+    validations:
+      required: true
+  - type: dropdown
+    id: bundle-id
+    attributes:
+      label: Did you keep the bundle ID as org.aircards.next when signing?
+      description: Changing the bundle ID can break access and is a common cause of failures.
+      options:
+        - "Yes, kept as org.aircards.next"
+        - "No, it was changed"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from opening the app.
+      placeholder: |
+        1. Open AirCard Next
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message or screenshot
+      description: Paste the exact error text, and drag in a screenshot if you have one. Write "none" if there is no error message.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Optional. For example, whether it worked before, and what changed (iOS update, re-signing, new device).
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked the install guide and I am on the latest AirCard Next release.
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discord community
+    url: https://discord.gg/tUfT4CRJmH
+    about: Ask for help, discuss installation, and talk with other AirCard Next users.
+  - name: Install guide
+    url: https://aircards.org/en/guide/
+    about: Check iOS compatibility and follow the official install steps before filing a bug.
+  - name: AirCards website
+    url: https://aircards.org/
+    about: Card artwork, wallpapers, and account help live on the website, not in this repository.

@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest an improvement for AirCard Next.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. For questions and general discussion, please use our [Discord](https://discord.gg/tUfT4CRJmH) instead of an issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation where the current behavior falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What you would like AirCard Next to do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Workarounds you use today, or other ways to solve the same problem.
+    validations:
+      required: false
+  - type: input
+    id: context
+    attributes:
+      label: Your setup (optional)
+      description: iOS version, AirCard Next version, and device model, if relevant.
+      placeholder: "iOS 27.2.1, v0.2.9, iPhone 17 Pro"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this has not been requested before.
+          required: true

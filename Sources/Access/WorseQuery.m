@@ -796,7 +796,22 @@ static void wq_store_handle(NSString *path, int64_t handle) {
     [gGrantLock unlock];
 }
 
+static NSDictionary<NSString *, id> *wq_grant_path_locked(NSString *path);
+
 NSDictionary<NSString *, id> *wq_grant_path(NSString *path) {
+    // Serialize: the cache swap is flock-guarded across processes, and the
+    // remembered query flags are process state; concurrent grants would
+    // otherwise fail busy and needlessly fall back.
+    static NSLock *serialize;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ serialize = [NSLock new]; });
+    [serialize lock];
+    NSDictionary<NSString *, id> *result = wq_grant_path_locked(path);
+    [serialize unlock];
+    return result;
+}
+
+static NSDictionary<NSString *, id> *wq_grant_path_locked(NSString *path) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         gHandles = [NSMutableDictionary new];

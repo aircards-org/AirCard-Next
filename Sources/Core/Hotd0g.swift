@@ -203,6 +203,12 @@ enum Hotd0g {
         return lastChannel
     }
 
+    /// False only in worse_query-only route where that channel works:
+    /// shim-direct hotd0g I/O must not bypass the user's route choice.
+    private static var hotd0gAllowed: Bool {
+        route.channelOrder(worseQueryAvailable: worseQueryAvailable).contains(.hotd0g)
+    }
+
     private static func recordGrant(_ path: String, _ channel: AccessChannel) {
         routeLock.lock()
         grantedPaths[normalizePath(path)] = channel
@@ -317,6 +323,9 @@ enum Hotd0g {
             }
             return out
         }
+        guard hotd0gAllowed else {
+            throw Hotd0gError.access("worse_query grant did not cover the parent folder")
+        }
         let result = dict(hd_read_file(path))
         if result["ok"] as? Bool == true { return result["data"] as? Data ?? Data() }
         if (result["errnoValue"] as? NSNumber)?.int32Value == ENOENT { return nil }
@@ -380,6 +389,9 @@ enum Hotd0g {
                 throw Hotd0gError.io(String(cString: strerror(errno)) + " (close)")
             }
             return
+        }
+        guard hotd0gAllowed else {
+            throw Hotd0gError.access("worse_query grant did not cover the parent folder")
         }
         try check(dict(hd_write_file(path, data)))
     }

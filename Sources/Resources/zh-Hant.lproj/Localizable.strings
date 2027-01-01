@@ -165,3 +165,10 @@
 "Transit card" = "交通卡";
 "Other pass" = "其他票證";
 "Preview image from Wallet cache" = "預覽圖來自 Wallet 快取";
+
+"Access Route" = "存取通道";
+"Automatic" = "自動";
+"Prefer hotd0g" = "優先 hotd0g";
+"worse_query only" = "僅 worse_query";
+"Available" = "可用";
+"Unavailable" = "不可用";

@@ -46,6 +46,8 @@ targets:
       - path: Tests/NavigationPolicyTests.swift
       - path: Tests/DownloadPolicyTests.swift
       - path: Tests/PassMetadataTests.swift
+      - path: Tests/AccessRouteTests.swift
+      - path: Sources/Core/AccessRoute.swift
       - path: Sources/Core/PassMetadata.swift
       - path: Sources/App/Community/NavigationPolicy.swift
       - path: Sources/App/Community/DownloadPolicy.swift

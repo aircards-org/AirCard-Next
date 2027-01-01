@@ -162,3 +162,11 @@
 "Transit card" = "Transit card";
 "Other pass" = "Other pass";
 "Preview image from Wallet cache" = "Preview image from Wallet cache";
+
+"Access Route" = "Access Route";
+"Automatic" = "Automatic";
+"Prefer hotd0g" = "Prefer hotd0g";
+"worse_query only" = "worse_query only";
+"Available" = "Available";
+"Unavailable" = "Unavailable";
+"Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed by signing), hotd0g is always used." = "Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed by signing), hotd0g is always used.";

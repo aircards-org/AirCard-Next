@@ -116,7 +116,7 @@ final class CardStore {
             }
             cardsRoot = root
             passesRoot = (root as NSString).deletingLastPathComponent
-            accessMethod = "hotd0g · AirBeep shim"
+            accessMethod = Hotd0g.lastGrantChannel?.label ?? "hotd0g"
             migrateLegacyBackupsIfNeeded(to: root)
             FacetLog.shared.append("[wallet] grant \(root) via \(accessMethod)")
             return root
@@ -446,6 +446,9 @@ final class CardStore {
         var lines: [String] = ["signing: " + Hotd0g.signingSummary()]
         lines.append("connect: " + (Hotd0g.connect() ? "ok" : "failed"))
         lines.append("accessMethod: \(accessMethod)")
+        lines.append("route: \(Hotd0g.route.label)")
+        lines.append("worseQuery: \(Hotd0g.worseQueryAvailable ? "available" : "unavailable") (appGroup: \(Hotd0g.appGroup ?? "none"))")
+        lines.append("lastChannel: \(Hotd0g.lastGrantChannel?.label ?? "-")")
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "-"
         lines.append("app: \(version) (\(build))")

@@ -281,12 +281,33 @@ struct SandboxTokenView: View {
 
 struct DiagnosticsView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var route: AccessRoute = Hotd0g.route
     @State private var text = ""
     @State private var running = false
     @State private var copied = false
 
     var body: some View {
         List {
+            Section {
+                Picker(L("Access Route"), selection: $route) {
+                    ForEach(AccessRoute.allCases, id: \.self) { option in
+                        Text(L(option.label)).tag(option)
+                    }
+                }
+                .onChange(of: route) { newValue in
+                    Hotd0g.route = newValue
+                }
+                HStack {
+                    Text("worse_query")
+                    Spacer()
+                    Text(Hotd0g.worseQueryAvailable ? L("Available") : L("Unavailable"))
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(L("Access Route"))
+            } footer: {
+                Text(L("Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed by signing), hotd0g is always used."))
+            }
             Section {
                 Button {
                     Task { await run() }

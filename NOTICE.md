@@ -33,6 +33,17 @@ Copyright (C) 2026 Simon Münch (lostfnm)
 - **License:** GPL-3.0
 - **Source:** https://github.com/lostfnm/hotd0g
 
+### worse_query / WQ Files
+
+- **Technique:** worse_query by Taj C (forcequit) — https://github.com/forcequitOS/worse_query
+- **Adapted from:** WQ Files as vendored by [missuo/aircard-ios](https://github.com/missuo/aircard-ios)
+- **License:** GPL-3.0-or-later
+- **Modifications:** only the minimal grant subset is vendored
+  (`Sources/Access/WorseQuery.{h,m}`): App Group token-cache swap with
+  marker/lock recovery, container query, grant verification. The general
+  file-manager layer, scan/backup machinery and UI are not included.
+  Marker/lock file names are namespaced to AirCard Next.
+
 ### NeoSpring
 
 - **Authors:** rooootdev, neonmodder123, skadz108

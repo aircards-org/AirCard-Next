@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //  Hotd0g.swift
-//  Swift wrapper over the AirBeep hotd0g shim (Hotd0gShim.{h,m}).
+//  Dual-channel access: worse_query (WorseQuery.{h,m}) and the AirBeep
+//  hotd0g shim (Hotd0gShim.{h,m}), routed per grant request. Automatic
+//  tries worse_query first and falls back to hotd0g in the same request;
+//  where worse_query cannot work (patched build, App Group stripped by
+//  signing) every route still reaches hotd0g. Successful grants are
+//  cached per path; failures never are.
 //
 //  The shim reconnects after an interrupted/invalidated XPC connection and
 //  writes files in place without pre-truncating instead of Foundation's
@@ -160,9 +165,76 @@ enum Hotd0g {
 
     // MARK: - Connection
 
+    // MARK: - Channel routing
+
+    private static let routeDefaultsKey = "AccessRoute.v1"
+    private static let routeLock = NSLock()
+    private static var grantedPaths: [String: AccessChannel] = [:]
+    private static var lastChannel: AccessChannel?
+
+    static var route: AccessRoute {
+        get {
+            AccessRoute(rawValue: UserDefaults.standard.integer(forKey: routeDefaultsKey)) ?? .automatic
+        }
+        set {
+            routeLock.lock()
+            let changed = newValue != route
+            UserDefaults.standard.set(newValue.rawValue, forKey: routeDefaultsKey)
+            if changed {
+                // Grants from the old route must not answer for the new
+                // one; they are re-requested on next use. The consumed
+                // extensions themselves stay valid until process exit.
+                grantedPaths.removeAll()
+            }
+            routeLock.unlock()
+            FacetLog.shared.append("[access] route set to \(newValue.label)")
+        }
+    }
+
+    /// True when worse_query can work here: supported OS build plus an
+    /// App Group entitlement that survived signing.
+    static var worseQueryAvailable: Bool { wq_available() }
+
+    static var appGroup: String? { wq_app_group() }
+
+    /// Channel that granted the most recent request, for diagnostics.
+    static var lastGrantChannel: AccessChannel? {
+        routeLock.lock(); defer { routeLock.unlock() }
+        return lastChannel
+    }
+
+    private static func recordGrant(_ path: String, _ channel: AccessChannel) {
+        routeLock.lock()
+        grantedPaths[normalizePath(path)] = channel
+        lastChannel = channel
+        routeLock.unlock()
+    }
+
+    private static func cachedChannel(for path: String) -> AccessChannel? {
+        let target = normalizePath(path)
+        routeLock.lock(); defer { routeLock.unlock() }
+        if let channel = grantedPaths[target] { return channel }
+        // A granted folder covers everything beneath it.
+        for (root, channel) in grantedPaths where target.hasPrefix(root + "/") {
+            return channel
+        }
+        return nil
+    }
+
+    /// Whether the target can now be opened. Only EPERM (sandbox denial)
+    /// counts as "the grant did not help"; ENOENT/EACCES are ordinary
+    /// filesystem answers a token never changes.
+    private static func grantOpens(_ path: String) -> Bool {
+        var fd: Int32 = -1
+        repeat { fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK) } while fd < 0 && errno == EINTR
+        if fd >= 0 { close(fd); return true }
+        return errno != EPERM
+    }
+
     @discardableResult
     static func connect() -> Bool {
         if !activeTokenPaths.isEmpty { return true }
+        if worseQueryAvailable { return true }
         return dict(hd_connect())["ok"] as? Bool == true
     }
 
@@ -179,14 +251,50 @@ enum Hotd0g {
     static func grant(_ path: String) throws {
         if isUnsandboxed { return }
         if hasTokenCoverage(for: path) { return }
-        try check(dict(hd_grant_path(path)))
+        if cachedChannel(for: path) != nil, grantOpens(path) { return }
+        var failures: [String] = []
+        for channel in route.channelOrder(worseQueryAvailable: worseQueryAvailable) {
+            switch channel {
+            case .worseQuery:
+                let result = dict(wq_grant_path(path))
+                if result["ok"] as? Bool == true {
+                    recordGrant(path, .worseQuery)
+                    return
+                }
+                failures.append("worse_query: \(result["detail"] as? String ?? "refused")")
+            case .hotd0g:
+                do {
+                    try check(dict(hd_grant_path(path)))
+                    // Verify by actually opening: a grant the sandbox
+                    // still refuses must fall through to the next channel
+                    // instead of failing later inside file I/O.
+                    guard grantOpens(path) else {
+                        failures.append("hotd0g: grant did not open the target")
+                        continue
+                    }
+                    recordGrant(path, .hotd0g)
+                    return
+                } catch {
+                    failures.append("hotd0g: \(error.localizedDescription)")
+                }
+            }
+        }
+        // Failures are not cached: the next request retries both channels.
+        throw Hotd0gError.access(failures.joined(separator: "; "))
     }
 
     // MARK: - File I/O
 
     /// Reads a whole file, or nil when it does not exist.
     static func readOptional(_ path: String) throws -> Data? {
-        if hasTokenCoverage(for: path) {
+        // A routed grant (either channel) covers the parent folder, so a
+        // plain open works; the shim's own hotd0g read stays as fallback.
+        if !hasTokenCoverage(for: path), !isUnsandboxed {
+            try? grant((path as NSString).deletingLastPathComponent)
+        }
+        if hasTokenCoverage(for: path) || cachedChannel(for: path) != nil
+            || cachedChannel(for: (path as NSString).deletingLastPathComponent) != nil
+            || isUnsandboxed {
             var fd: Int32 = -1
             repeat { fd = open(path, O_RDONLY) } while fd < 0 && errno == EINTR
             if fd < 0 {
@@ -253,7 +361,12 @@ enum Hotd0g {
     /// Writes in place without pre-truncating on open (truncates only after all
     /// bytes land, retrying on EINTR). The file must already exist.
     static func write(_ path: String, _ data: Data) throws {
-        if hasTokenCoverage(for: path) {
+        if !hasTokenCoverage(for: path), !isUnsandboxed {
+            try? grant((path as NSString).deletingLastPathComponent)
+        }
+        if hasTokenCoverage(for: path)
+            || cachedChannel(for: (path as NSString).deletingLastPathComponent) != nil
+            || isUnsandboxed {
             var fd: Int32 = -1
             repeat { fd = open(path, O_WRONLY) } while fd < 0 && errno == EINTR
             guard fd >= 0 else {
@@ -514,6 +627,10 @@ enum Hotd0g {
         hd_set_logger { _, message in
             guard let message else { return }
             FacetLog.shared.append("[hotd0g] " + String(cString: message))
+        }
+        wq_set_logger { _, message in
+            guard let message else { return }
+            FacetLog.shared.append("[worse_query] " + String(cString: message))
         }
     }
 }

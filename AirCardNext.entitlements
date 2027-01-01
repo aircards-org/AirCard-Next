@@ -8,5 +8,12 @@
 	                resolveBookmarkData path, which is what WCLab relies on.
 	     Add <key>com.apple.developer.siri</key><true/> here only if the signing
 	     certificate and profile actually carry the entitlement. -->
+	<!-- App Group for the worse_query channel's token cache. If signing
+	     strips or rewrites it, that channel reports unavailable and every
+	     route falls back to hotd0g; the app never depends on it. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.org.aircards.next</string>
+	</array>
 </dict>
 </plist>

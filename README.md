@@ -67,6 +67,15 @@ https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json
 - AltStore: `altstore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
 - SideStore: `sidestore://source?url=https://raw.githubusercontent.com/aircards-org/aircard-next/main/apps.json`
 
+AirCard Next has two access channels and falls back automatically:
+worse_query (iOS 26–27.3 beta 1, needs the App Group entitlement
+`group.org.aircards.next` to survive signing) and hotd0g (the wider
+range). If your signing tool strips or rewrites the App Group, nothing
+breaks — worse_query simply reports unavailable and hotd0g is used.
+Keep the bundle ID `org.aircards.next`; do not buy a signing
+certificate for this app. The route can be changed in
+About → Diagnostics → Access Route.
+
 > With a free Apple ID, a sideloaded app expires after 7 days and at most 3 sideloaded apps can be active at once. Refresh the signature before it expires instead of deleting the app.
 
 ## Usage

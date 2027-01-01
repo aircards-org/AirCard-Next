@@ -45,6 +45,8 @@ targets:
       # test bundle, so no host app is needed.
       - path: Tests/NavigationPolicyTests.swift
       - path: Tests/DownloadPolicyTests.swift
+      - path: Tests/PassMetadataTests.swift
+      - path: Sources/Core/PassMetadata.swift
       - path: Sources/App/Community/NavigationPolicy.swift
       - path: Sources/App/Community/DownloadPolicy.swift
     settings:

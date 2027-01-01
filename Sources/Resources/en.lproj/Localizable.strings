@@ -157,3 +157,8 @@
 "Missing a valid artwork backup: %@" = "Missing a valid artwork backup: %@";
 "Restore verification failed: %@" = "Restore verification failed: %@";
 "Restored %d files" = "Restored %d files";
+"Other passes" = "Other passes";
+"Payment card" = "Payment card";
+"Transit card" = "Transit card";
+"Other pass" = "Other pass";
+"Preview image from Wallet cache" = "Preview image from Wallet cache";

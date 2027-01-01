@@ -35,6 +35,7 @@ final class CardStore {
     private(set) var cardsRoot: String?
     private(set) var passesRoot: String?
     private(set) var accessMethod = "hotd0g"
+    private var lastScanCards: [WalletCard] = []
 
     private let candidates = [
         "/private/var/mobile/Library/Passes/Cards",
@@ -140,9 +141,10 @@ final class CardStore {
             let id = String(name.dropLast(".pkpass".count))
             let dir = root + "/" + name
             let meta = readPassJSON(dir)
-            let art = readFirstArt(dir)
-            let thumb = art.flatMap(Skins.image(fromArt:)).flatMap { Skins.thumbnail(fromImage: $0) }
-            let hash = art.map { Self.digest($0) } ?? "-"
+            let art = readArtwork(dir: dir, root: root, id: id)
+            // Cache images are thumbnails only: never hashed as the
+            // card artwork and never part of backup/restore.
+            let hash = art.source == .original ? Self.digest(art.data ?? Data()) : "-"
             cards.append(WalletCard(
                 id: id,
                 directory: dir,
@@ -150,12 +152,19 @@ final class CardStore {
                 title: meta.title,
                 network: meta.network,
                 passType: meta.passType,
-                thumbnailPNG: thumb,
+                kind: meta.kind,
+                last4: meta.last4,
+                artworkSource: art.source,
+                thumbnailPNG: art.thumbnail,
                 appliedAt: applied[id].map { Date(timeIntervalSince1970: $0) },
                 artworkHash: hash
             ))
         }
         if cards.isEmpty { throw CardStoreError.noCards }
+        // Payment/transit first so single-card auto-select and the
+        // list head are real cards, not tickets or keys.
+        cards.sort { ($0.kind.isPrimary ? 0 : 1, $0.displayName) < ($1.kind.isPrimary ? 0 : 1, $1.displayName) }
+        lastScanCards = cards
         FacetLog.shared.append("[wallet] scan: \(cards.count) pass(es) in \(root)")
         for card in cards {
             FacetLog.shared.append("[wallet] \(card.displayName) · \(card.id.prefix(10)) · art=\(card.artworkHash.prefix(10))")
@@ -436,7 +445,22 @@ final class CardStore {
     func diagnostics() -> String {
         var lines: [String] = ["signing: " + Hotd0g.signingSummary()]
         lines.append("connect: " + (Hotd0g.connect() ? "ok" : "failed"))
+        lines.append("accessMethod: \(accessMethod)")
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "-"
+        lines.append("app: \(version) (\(build))")
+        lines.append("iOS: \(UIDevice.current.systemVersion)")
         lines.append("cardsRoot: \(cardsRoot ?? "-")")
+        // Desensitized scan summary: kind/source counts only, never
+        // card numbers, pass ids, or names.
+        if lastScanCards.isEmpty {
+            lines.append("scan: not run yet")
+        } else {
+            func count(_ match: (WalletCard) -> Bool) -> Int { lastScanCards.filter(match).count }
+            lines.append("scan: \(lastScanCards.count) pass(es), payment \(count { $0.kind == .payment }), transit \(count { $0.kind == .transit }), other \(count { $0.kind == .other })")
+            lines.append("artwork: original \(count { $0.artworkSource == .original }), walletCache \(count { $0.artworkSource == .cache }), none \(count { $0.artworkSource == .none })")
+            lines.append("withLast4: \(count { !$0.last4.isEmpty })")
+        }
         for path in candidates {
             do { try Hotd0g.grant(path); lines.append("grant(\(path)) = ok") }
             catch { lines.append("grant(\(path)) = \(error.localizedDescription)") }
@@ -446,26 +470,12 @@ final class CardStore {
 
     // MARK: - Utilities
 
-    private func readPassJSON(_ dir: String) -> (organization: String, title: String, network: String, passType: String) {
+    private func readPassJSON(_ dir: String) -> PassMetadata {
         guard let data = fm.contents(atPath: dir + "/pass.json"),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return ("", "", "", "")
+            return PassMetadata()
         }
-        let org = obj["organizationName"] as? String ?? ""
-        let logo = obj["logoText"] as? String ?? ""
-        let desc = obj["description"] as? String ?? ""
-        let passType = obj["passTypeIdentifier"] as? String ?? ""
-        var network = ""
-        if let payment = obj["paymentInformation"] as? [String: Any] {
-            network = payment["network"] as? String ?? ""
-        }
-        if network.isEmpty, let nfc = obj["nfc"] as? [String: Any] {
-            network = nfc["message"] as? String ?? ""
-        }
-        var title = logo
-        if title.isEmpty { title = desc }
-        if title.isEmpty { title = org }
-        return (org, title, network, passType)
+        return PassMetadata.parse(obj)
     }
 
     private struct SkinFile {
@@ -525,11 +535,50 @@ final class CardStore {
         "diffuse.png",
     ]
 
-    private func readFirstArt(_ dir: String) -> Data? {
-        for name in Self.artNames {
-            if let data = fm.contents(atPath: dir + "/" + name), !data.isEmpty { return data }
+    struct ArtworkResult {
+        var data: Data?
+        var thumbnail: Data?
+        var source: ArtworkSource = .none
+    }
+
+    /// Multi-level artwork lookup for the list/detail thumbnail:
+    /// 1. known artwork files in the pass directory,
+    /// 2. personalized variants present in the directory,
+    /// 3. Wallet-rendered FrontFace/Preview cache (thumbnail only,
+    ///    labeled in the UI, never hashed or backed up/restored).
+    /// A candidate that does not decode falls through to the next.
+    private func readArtwork(dir: String, root: String, id: String) -> ArtworkResult {
+        var candidates: [(path: String, source: ArtworkSource)] =
+            Self.artNames.map { (dir + "/" + $0, .original) }
+        let names = (try? fm.contentsOfDirectory(atPath: dir)) ?? []
+        let personalized = names
+            .filter { name in
+                let lower = name.lowercased()
+                return lower.contains("personalized")
+                    && (lower.hasSuffix(".png") || lower.hasSuffix(".pdf"))
+            }
+            .sorted()
+        candidates += personalized.map { (dir + "/" + $0, .original) }
+        for ext in [".cache", ".pkcache"] {
+            for leaf in ["FrontFace", "Preview"] {
+                candidates.append((root + "/" + id + ext + "/" + leaf, .cache))
+            }
         }
-        return nil
+        for candidate in candidates {
+            guard let data = readRegularFile(candidate.path, maxBytes: 8 * 1024 * 1024),
+                  let image = Skins.image(fromArt: data),
+                  let thumb = Skins.thumbnail(fromImage: image) else { continue }
+            return ArtworkResult(data: data, thumbnail: thumb, source: candidate.source)
+        }
+        return ArtworkResult()
+    }
+
+    private func readRegularFile(_ path: String, maxBytes: Int) -> Data? {
+        let url = URL(fileURLWithPath: path)
+        guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true,
+              let size = values.fileSize, size > 0, size <= maxBytes else { return nil }
+        return fm.contents(atPath: path)
     }
 
     private func loadAppliedIndex() -> [String: TimeInterval] {

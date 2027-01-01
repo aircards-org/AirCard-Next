@@ -13,6 +13,9 @@ struct WalletCard: Identifiable, Hashable {
     var title: String
     var network: String
     var passType: String
+    var kind: PassKind = .other
+    var last4: String = ""
+    var artworkSource: ArtworkSource = .none
     var thumbnailPNG: Data?
     var appliedAt: Date?      // When this app last wrote the artwork
     var artworkHash: String   // Short hash of the current @3x artwork, used to verify that the write succeeded
@@ -27,6 +30,7 @@ struct WalletCard: Identifiable, Hashable {
         var parts: [String] = []
         if !organization.isEmpty { parts.append(organization) }
         if !network.isEmpty { parts.append(network) }
+        if !last4.isEmpty { parts.append("•••• " + last4) }
         if appliedAt != nil { parts.append(L("Custom artwork")) }
         return parts.joined(separator: " · ")
     }

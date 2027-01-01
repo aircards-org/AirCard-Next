@@ -70,16 +70,33 @@ struct WalletCardTool: View {
             }
 
             if !model.cards.isEmpty {
-                Section {
-                    ForEach(model.cards) { card in
-                        NavigationLink {
-                            CardDetailView(cardID: card.id)
-                        } label: {
-                            CardRowContent(card: card)
+                let primary = model.cards.filter { $0.kind.isPrimary }
+                let other = model.cards.filter { !$0.kind.isPrimary }
+                if !primary.isEmpty {
+                    Section {
+                        ForEach(primary) { card in
+                            NavigationLink {
+                                CardDetailView(cardID: card.id)
+                            } label: {
+                                CardRowContent(card: card)
+                            }
+                        }
+                    } header: {
+                        Text(L("Cards"))
+                    }
+                }
+                if !other.isEmpty {
+                    Section {
+                        DisclosureGroup(L("Other passes")) {
+                            ForEach(other) { card in
+                                NavigationLink {
+                                    CardDetailView(cardID: card.id)
+                                } label: {
+                                    CardRowContent(card: card)
+                                }
+                            }
                         }
                     }
-                } header: {
-                    Text(L("Cards"))
                 }
             } else if model.errorText == nil {
                 Section {
@@ -203,8 +220,12 @@ struct CardDetailView: View {
                     if !card.subtitle.isEmpty {
                         LabeledContent(L("Subtitle"), value: card.subtitle)
                     }
-                    if !card.passType.isEmpty {
-                        LabeledContent(L("Type"), value: card.passType)
+                    LabeledContent(L("Type"), value: L(card.kind == .payment ? "Payment card"
+                                                       : card.kind == .transit ? "Transit card"
+                                                       : "Other pass"))
+                    if card.artworkSource == .cache {
+                        Label(L("Preview image from Wallet cache"), systemImage: "info.circle")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     LabeledContent(L("Backups"), value: "\(cardBackups.count)")
                 }
@@ -328,7 +349,7 @@ struct CardRowContent: View {
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                let sub = card.subtitle.isEmpty ? card.passType : card.subtitle
+                let sub = card.subtitle
                 if !sub.isEmpty {
                     Text(sub).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }

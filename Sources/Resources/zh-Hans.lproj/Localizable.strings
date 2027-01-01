@@ -160,3 +160,8 @@
 "Missing a valid artwork backup: %@" = "缺少有效卡面备份：%@";
 "Restore verification failed: %@" = "还原校验失败：%@";
 "Restored %d files" = "还原 %d 个文件";
+"Other passes" = "其他票证";
+"Payment card" = "支付卡";
+"Transit card" = "交通卡";
+"Other pass" = "其他票证";
+"Preview image from Wallet cache" = "预览图来自 Wallet 缓存";

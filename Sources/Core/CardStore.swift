@@ -3,9 +3,10 @@
 //  CardStore.swift
 //  Reading, writing, cache invalidation, and backup restoration for Wallet card artwork.
 //
-//  Channel: hotd0g (WCLab 2.x implementation). Access /private/var/mobile/Library via
-//  the `fid=<inode>` route of com.apple.FileProvider.LocalStorage. First use
-//  /private/var/mobile as the anchor and run readdir at each level to obtain the inode, then have siriactionsd issue a lease.
+//  Channels: worse_query and hotd0g, routed by Hotd0g.grant (see
+//  Hotd0g.swift). Store operations are serialized on one recursive
+//  lock, and the acquired cards root belongs to a route generation:
+//  changing the access route invalidates it.
 //
 
 import Foundation
@@ -32,10 +33,56 @@ final class CardStore {
     static let shared = CardStore()
 
     private let fm = FileManager.default
-    private(set) var cardsRoot: String?
-    private(set) var passesRoot: String?
-    private(set) var accessMethod = "hotd0g"
-    private var lastScanCards: [WalletCard] = []
+
+    /// Serializes every store operation (scan, apply, restore,
+    /// backups, delete, diagnostics, acquire) so detached callers can
+    /// never interleave a scan with a write or read half-updated
+    /// state. Recursive because operations call each other
+    /// (apply -> acquire, prune -> backups -> delete).
+    private let operationLock = NSRecursiveLock()
+
+    private var storedCardsRoot: String?
+    private var storedCardsRootGeneration = -1
+    private var storedPassesRoot: String?
+    private var storedAccessMethod = "-"
+
+    /// The acquired root, only while it belongs to the current route
+    /// generation. A route change invalidates it immediately.
+    var cardsRoot: String? {
+        operationLock.lock(); defer { operationLock.unlock() }
+        guard storedCardsRootGeneration == Hotd0g.routeGeneration else { return nil }
+        return storedCardsRoot
+    }
+
+    var passesRoot: String? {
+        operationLock.lock(); defer { operationLock.unlock() }
+        guard storedCardsRootGeneration == Hotd0g.routeGeneration else { return nil }
+        return storedPassesRoot
+    }
+
+    /// Where the current cards root grant actually came from
+    /// (worse_query / hotd0g / imported token / unsandboxed).
+    var accessMethod: String {
+        operationLock.lock(); defer { operationLock.unlock() }
+        guard storedCardsRootGeneration == Hotd0g.routeGeneration else { return "-" }
+        return storedAccessMethod
+    }
+
+    /// Counts-only summary of the last scan, for diagnostics. Card
+    /// metadata and thumbnails are not retained for this.
+    struct ScanSummary {
+        var date: Date
+        var succeeded: Bool
+        var total = 0
+        var payment = 0
+        var transit = 0
+        var other = 0
+        var originalArtwork = 0
+        var cacheArtwork = 0
+        var noArtwork = 0
+        var withLast4 = 0
+    }
+    private var lastScanSummary: ScanSummary?
 
     private let candidates = [
         "/private/var/mobile/Library/Passes/Cards",
@@ -92,14 +139,23 @@ final class CardStore {
 
     @discardableResult
     func acquire() throws -> String {
-        if let root = cardsRoot, fm.fileExists(atPath: root) {
+        operationLock.lock()
+        defer { operationLock.unlock() }
+        let generation = Hotd0g.routeGeneration
+        if let root = storedCardsRoot,
+           storedCardsRootGeneration == generation,
+           fm.fileExists(atPath: root) {
             return root
         }
+        // Stale root from a previous route: never reuse it.
+        storedCardsRoot = nil
+        storedPassesRoot = nil
+        storedAccessMethod = "-"
         var failures: [String] = []
         for candidate in candidates {
+            let provenance: Hotd0g.GrantProvenance
             do {
-                // Same AirBeep shim the other tools use: one clean XPC client.
-                try Hotd0g.grant(candidate)
+                provenance = try Hotd0g.grant(candidate)
             } catch {
                 failures.append("\(candidate): \(error.localizedDescription)")
                 continue
@@ -114,11 +170,16 @@ final class CardStore {
                 failures.append("\(candidate): grant acquired but directory could not be opened")
                 continue
             }
-            cardsRoot = root
-            passesRoot = (root as NSString).deletingLastPathComponent
-            accessMethod = Hotd0g.lastGrantChannel?.label ?? "hotd0g"
+            guard Hotd0g.routeGeneration == generation else {
+                failures.append("\(candidate): access route changed during grant")
+                continue
+            }
+            storedCardsRoot = root
+            storedCardsRootGeneration = generation
+            storedPassesRoot = (root as NSString).deletingLastPathComponent
+            storedAccessMethod = provenance.label
             migrateLegacyBackupsIfNeeded(to: root)
-            FacetLog.shared.append("[wallet] grant \(root) via \(accessMethod)")
+            FacetLog.shared.append("[wallet] grant \(root) via \(provenance.label)")
             return root
         }
         FacetLog.shared.append("[wallet] lease failed: " + failures.joined(separator: " | "))
@@ -128,6 +189,29 @@ final class CardStore {
     // MARK: - Scanning
 
     func scan() throws -> [WalletCard] {
+        operationLock.lock()
+        defer { operationLock.unlock() }
+        do {
+            let cards = try scanLocked()
+            lastScanSummary = ScanSummary(
+                date: Date(), succeeded: true, total: cards.count,
+                payment: cards.filter { $0.kind == .payment }.count,
+                transit: cards.filter { $0.kind == .transit }.count,
+                other: cards.filter { $0.kind == .other }.count,
+                originalArtwork: cards.filter { $0.artworkSource == .original }.count,
+                cacheArtwork: cards.filter { $0.artworkSource == .cache }.count,
+                noArtwork: cards.filter { $0.artworkSource == .none }.count,
+                withLast4: cards.filter { !$0.last4.isEmpty }.count)
+            return cards
+        } catch {
+            // A failed scan replaces the summary; diagnostics must not
+            // present the previous scan as current.
+            lastScanSummary = ScanSummary(date: Date(), succeeded: false)
+            throw error
+        }
+    }
+
+    private func scanLocked() throws -> [WalletCard] {
         let root = try acquire()
         let names: [String]
         do {
@@ -142,8 +226,10 @@ final class CardStore {
             let dir = root + "/" + name
             let meta = readPassJSON(dir)
             let art = readArtwork(dir: dir, root: root, id: id)
-            // Cache images are thumbnails only: never hashed as the
-            // card artwork and never part of backup/restore.
+            // The Wallet cache image is a labeled thumbnail only: it
+            // is never hashed as the card artwork and never written
+            // as artwork. (Apply separately backs up the cache files
+            // themselves so restore can undo cache invalidation.)
             let hash = art.source == .original ? Self.digest(art.data ?? Data()) : "-"
             cards.append(WalletCard(
                 id: id,
@@ -164,11 +250,9 @@ final class CardStore {
         // Payment/transit first so single-card auto-select and the
         // list head are real cards, not tickets or keys.
         cards.sort { ($0.kind.isPrimary ? 0 : 1, $0.displayName) < ($1.kind.isPrimary ? 0 : 1, $1.displayName) }
-        lastScanCards = cards
+        // Counts only: names, pass ids and hashes stay out of the
+        // shareable session log.
         FacetLog.shared.append("[wallet] scan: \(cards.count) pass(es) in \(root)")
-        for card in cards {
-            FacetLog.shared.append("[wallet] \(card.displayName) · \(card.id.prefix(10)) · art=\(card.artworkHash.prefix(10))")
-        }
         return cards
     }
 
@@ -181,6 +265,11 @@ final class CardStore {
     }
 
     func apply(pngData: Data, to card: WalletCard, log: @escaping (String) -> Void) throws -> ApplyResult {
+        operationLock.lock()
+        defer { operationLock.unlock() }
+        // Route changes are deferred until the write transaction ends.
+        Hotd0g.beginTransaction()
+        defer { Hotd0g.endTransaction() }
         let root = try acquire()
         let passDir = root + "/" + card.id + ".pkpass"
         guard fm.fileExists(atPath: passDir) else {
@@ -196,7 +285,22 @@ final class CardStore {
         }
         var skins: [String: Data] = [:]
         for item in plan { skins[item.name] = item.data }
-        FacetLog.shared.append("[wallet] apply → \(card.displayName)")
+        // Every original must be restorable before anything is backed
+        // up or written: restore rejects a zero-byte artwork backup,
+        // so overwriting a zero-byte (or non-regular) original would
+        // produce a backup that can never be restored.
+        for name in skins.keys.sorted() {
+            let target = passDir + "/" + name
+            guard fm.fileExists(atPath: target) else { continue }
+            let attributes = try? fm.attributesOfItem(atPath: target)
+            let isRegular = (attributes?[.type] as? FileAttributeType) == .typeRegular
+            let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+            guard ArtworkPolicy.isRestorableOriginal(kind: "skin",
+                                                     isRegularFile: isRegular, size: size) else {
+                throw CardStoreError.io(String(format: L("Original artwork %@ is empty or not a regular file, so it could not be restored; nothing was changed"), name))
+            }
+        }
+        FacetLog.shared.append("[wallet] apply → \(card.kind.rawValue) card")
         log(String(format: L("Generated %d artwork files from existing card files: %@"), skins.count, skins.keys.sorted().joined(separator: ", ")))
 
         let stamp = Self.stamp()
@@ -239,8 +343,11 @@ final class CardStore {
                 let target = cacheDir + "/" + leaf
                 let existed = fm.fileExists(atPath: target)
                 if existed {
-                    let url = URL(fileURLWithPath: target)
-                    guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                    let attributes = try? fm.attributesOfItem(atPath: target)
+                    let isRegular = (attributes?[.type] as? FileAttributeType) == .typeRegular
+                    let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+                    guard ArtworkPolicy.isRestorableOriginal(kind: "cache",
+                                                             isRegularFile: isRegular, size: size) else {
                         throw CardStoreError.io(String(format: L("Cache is not a regular file: %@"), leaf))
                     }
                     let stored = "cache__\(ext)__\(leaf)"
@@ -306,6 +413,8 @@ final class CardStore {
     // MARK: - Backups
 
     func backups() -> [BackupEntry] {
+        operationLock.lock()
+        defer { operationLock.unlock() }
         _ = try? acquire()
         let basePath = backupsDirectory.path
         let names = Hotd0g.listDirectory(basePath)
@@ -325,6 +434,7 @@ final class CardStore {
             var thumb: Data? = nil
             for want in thumbNames where thumb == nil {
                 if let e = manifest.entries.first(where: { $0.kind == "skin" && $0.existed && $0.target == want }),
+                   BackupPolicy.isValidEntry(e),
                    let storage = e.storage {
                     if let raw = (try? Hotd0g.readOptional(basePath + "/" + name + "/files/" + storage)) ?? nil {
                         thumb = Self.downsampledThumbnail(raw)
@@ -333,7 +443,9 @@ final class CardStore {
             }
             out.append(BackupEntry(id: manifest.id,
                                    cardID: manifest.cardID,
-                                   cardName: manifest.cardName,
+                                   // Older manifests may carry an
+                                   // unsanitized name; mask on read.
+                                   cardName: MetadataPrivacy.sanitizeDisplay(manifest.cardName),
                                    createdAt: Date(timeIntervalSince1970: manifest.createdAt),
                                    fileCount: manifest.entries.filter { $0.existed }.count,
                                    direction: manifest.direction,
@@ -358,6 +470,13 @@ final class CardStore {
 
     @discardableResult
     func restore(backupID: String, log: @escaping (String) -> Void) throws -> Int {
+        operationLock.lock()
+        defer { operationLock.unlock() }
+        Hotd0g.beginTransaction()
+        defer { Hotd0g.endTransaction() }
+        guard BackupPolicy.isSafePathComponent(backupID) else {
+            throw CardStoreError.io(L("Backup manifest is invalid"))
+        }
         let root = try acquire()
         let dir = backupsDirectory.appendingPathComponent(backupID, isDirectory: true)
         let manifestURL = dir.appendingPathComponent("manifest.json")
@@ -371,8 +490,10 @@ final class CardStore {
         }
         // Read all originals before modifying any card artwork. Older versions may have left only the manifest without cache copies.
         var operations: [(target: URL, original: Data?)] = []
-        guard manifest.id == backupID, !manifest.cardID.contains("/"),
-              manifest.entries.contains(where: { $0.kind == "skin" }) else {
+        // Kind, target and storage filename must correspond exactly,
+        // so a cache blob can never be restored as artwork through a
+        // malformed or modified manifest.
+        guard BackupPolicy.isValidManifest(manifest, backupID: backupID) else {
             throw CardStoreError.io(L("Backup manifest is invalid"))
         }
         for entry in manifest.entries {
@@ -400,7 +521,7 @@ final class CardStore {
                 }
             }
             if entry.existed {
-                guard let storage = entry.storage, !storage.contains("/") else {
+                guard let storage = entry.storage else {
                     throw CardStoreError.io(L("Missing backup file name"))
                 }
                 let source = dir.appendingPathComponent("files/" + storage)
@@ -436,38 +557,54 @@ final class CardStore {
     }
 
     func deleteBackup(backupID: String) {
+        operationLock.lock()
+        defer { operationLock.unlock() }
+        guard BackupPolicy.isSafePathComponent(backupID) else { return }
         _ = try? acquire()
         Hotd0g.removeDirectoryRecursive(backupsDirectory.appendingPathComponent(backupID, isDirectory: true).path)
     }
 
     // MARK: - Diagnostics
 
-    func diagnostics() -> String {
+    /// Shareable diagnostics: eligibility, the provenance of the
+    /// current root, per-probe grant outcomes and a counts-only scan
+    /// summary. `systemVersion` is captured by the caller on the main
+    /// actor (UIDevice is main-actor isolated).
+    func diagnostics(systemVersion: String) -> String {
+        operationLock.lock()
+        defer { operationLock.unlock() }
         var lines: [String] = ["signing: " + Hotd0g.signingSummary()]
-        lines.append("connect: " + (Hotd0g.connect() ? "ok" : "failed"))
-        lines.append("accessMethod: \(accessMethod)")
+        lines.append("eligibility: " + Hotd0g.eligibilitySummary())
         lines.append("route: \(Hotd0g.route.label)")
-        lines.append("worseQuery: \(Hotd0g.worseQueryAvailable ? "available" : "unavailable") (appGroup: \(Hotd0g.appGroup ?? "none"))")
-        lines.append("lastChannel: \(Hotd0g.lastGrantChannel?.label ?? "-")")
+        lines.append("worseQuery: \(Hotd0g.worseQueryAvailable ? "eligible" : "unavailable") (appGroup: \(Hotd0g.appGroup != nil ? "expected group present" : "missing or mismatched"))")
+        lines.append("cardsRoot: \(cardsRoot ?? "-") (acquired via \(accessMethod))")
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "-"
         lines.append("app: \(version) (\(build))")
-        lines.append("iOS: \(UIDevice.current.systemVersion)")
-        lines.append("cardsRoot: \(cardsRoot ?? "-")")
-        // Desensitized scan summary: kind/source counts only, never
-        // card numbers, pass ids, or names.
-        if lastScanCards.isEmpty {
-            lines.append("scan: not run yet")
+        lines.append("iOS: \(systemVersion)")
+        if let summary = lastScanSummary {
+            let formatter = ISO8601DateFormatter()
+            if summary.succeeded {
+                lines.append("scan: \(summary.total) pass(es) at \(formatter.string(from: summary.date)), payment \(summary.payment), transit \(summary.transit), other \(summary.other)")
+                lines.append("artwork: original \(summary.originalArtwork), walletCache \(summary.cacheArtwork), none \(summary.noArtwork)")
+                lines.append("withLast4: \(summary.withLast4)")
+            } else {
+                lines.append("scan: last scan failed at \(formatter.string(from: summary.date))")
+            }
         } else {
-            func count(_ match: (WalletCard) -> Bool) -> Int { lastScanCards.filter(match).count }
-            lines.append("scan: \(lastScanCards.count) pass(es), payment \(count { $0.kind == .payment }), transit \(count { $0.kind == .transit }), other \(count { $0.kind == .other })")
-            lines.append("artwork: original \(count { $0.artworkSource == .original }), walletCache \(count { $0.artworkSource == .cache }), none \(count { $0.artworkSource == .none })")
-            lines.append("withLast4: \(count { !$0.last4.isEmpty })")
+            lines.append("scan: not run yet")
         }
         for path in candidates {
-            do { try Hotd0g.grant(path); lines.append("grant(\(path)) = ok") }
-            catch { lines.append("grant(\(path)) = \(error.localizedDescription)") }
+            do {
+                let provenance = try Hotd0g.grant(path)
+                lines.append("grant(\(path)) = ok via \(provenance.label)")
+            } catch {
+                lines.append("grant(\(path)) = \(error.localizedDescription)")
+            }
         }
+        // Captured after this run's own probes, and labeled as the
+        // most recent recorded grant rather than this run's channel.
+        lines.append("last recorded grant channel: \(Hotd0g.lastGrantChannel?.label ?? "-")")
         return lines.joined(separator: "\n")
     }
 
@@ -486,20 +623,8 @@ final class CardStore {
         let data: Data
     }
 
-    private enum ArtKind {
-        case png(CGSize)
-        case pdf
-    }
-
-    private static func artKind(for name: String) -> ArtKind? {
-        let lower = name.lowercased()
-        guard lower.hasSuffix(".png") || lower.hasSuffix(".pdf") else { return nil }
-        let stems = ["cardbackgroundcombined", "background", "diffuse", "strip"]
-        guard stems.contains(where: { lower.hasPrefix($0) }) else { return nil }
-        if lower.hasSuffix(".pdf") { return .pdf }
-        if lower.contains("@3x") { return .png(CGSize(width: 1536, height: 969)) }
-        if lower.contains("@2x") { return .png(CGSize(width: 1024, height: 646)) }
-        return .png(CGSize(width: 512, height: 323))
+    private static func artKind(for name: String) -> ArtworkPolicy.Kind? {
+        ArtworkPolicy.kind(for: name)
     }
 
     /// Generate only the artwork files actually present on the card to avoid adding useless PNGs to PDF-only Octopus cards.
@@ -509,8 +634,8 @@ final class CardStore {
         for name in names.sorted() {
             guard let kind = artKind(for: name) else { continue }
             switch kind {
-            case .png(let size):
-                if let data = Skins.png(from: image, size: size) {
+            case .png(let width, let height):
+                if let data = Skins.png(from: image, size: CGSize(width: width, height: height)) {
                     out.append(SkinFile(name: name, data: data))
                 }
             case .pdf:
@@ -520,24 +645,6 @@ final class CardStore {
         return out
     }
 
-    private static let artNames = [
-        "cardBackgroundCombined@3x.png",
-        "cardBackgroundCombined@2x.png",
-        "cardBackgroundCombined.png",
-        "cardBackgroundCombined.pdf",
-        "strip@3x.png",
-        "strip@2x.png",
-        "strip.png",
-        "strip.pdf",
-        "background@3x.png",
-        "background@2x.png",
-        "background.png",
-        "background.pdf",
-        "diffuse@3x.png",
-        "diffuse@2x.png",
-        "diffuse.png",
-    ]
-
     struct ArtworkResult {
         var data: Data?
         var thumbnail: Data?
@@ -546,20 +653,18 @@ final class CardStore {
 
     /// Multi-level artwork lookup for the list/detail thumbnail:
     /// 1. known artwork files in the pass directory,
-    /// 2. personalized variants present in the directory,
+    /// 2. personalized variants the write plan can replace,
     /// 3. Wallet-rendered FrontFace/Preview cache (thumbnail only,
-    ///    labeled in the UI, never hashed or backed up/restored).
+    ///    labeled in the UI, never hashed or written as artwork;
+    ///    apply backs the cache files up separately so restore can
+    ///    undo cache invalidation).
     /// A candidate that does not decode falls through to the next.
     private func readArtwork(dir: String, root: String, id: String) -> ArtworkResult {
         var candidates: [(path: String, source: ArtworkSource)] =
-            Self.artNames.map { (dir + "/" + $0, .original) }
+            ArtworkPolicy.previewNames.map { (dir + "/" + $0, .original) }
         let names = (try? fm.contentsOfDirectory(atPath: dir)) ?? []
         let personalized = names
-            .filter { name in
-                let lower = name.lowercased()
-                return lower.contains("personalized")
-                    && (lower.hasSuffix(".png") || lower.hasSuffix(".pdf"))
-            }
+            .filter { ArtworkPolicy.isPersonalizedArtwork($0) }
             .sorted()
         candidates += personalized.map { (dir + "/" + $0, .original) }
         for ext in [".cache", ".pkcache"] {
@@ -614,19 +719,4 @@ final class CardStore {
         f.dateFormat = "yyyyMMdd-HHmmss"
         return f.string(from: Date())
     }
-}
-
-struct BackupManifest: Codable {
-    struct Entry: Codable {
-        let kind: String      // skin / cache
-        let target: String
-        let existed: Bool
-        let storage: String?
-    }
-    let id: String
-    let cardID: String
-    let cardName: String
-    let createdAt: TimeInterval
-    let direction: String
-    let entries: [Entry]
 }

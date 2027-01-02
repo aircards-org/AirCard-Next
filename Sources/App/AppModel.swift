@@ -40,6 +40,26 @@ final class AppModel: ObservableObject {
     var cardsRoot: String? { CardStore.shared.cardsRoot }
     var accessMethod: String { CardStore.shared.accessMethod }
 
+    /// Busy-state ownership: exactly one operation owns `busy` at a
+    /// time and only the owner clears it, so a background rescan can
+    /// neither overlap a write nor clear its spinner.
+    private var busyOwner: UUID?
+
+    private func beginBusy(title: String) -> UUID? {
+        guard busyOwner == nil else { return nil }
+        let owner = UUID()
+        busyOwner = owner
+        busy = true
+        busyTitle = title
+        return owner
+    }
+
+    private func endBusy(_ owner: UUID) {
+        guard busyOwner == owner else { return }
+        busyOwner = nil
+        busy = false
+    }
+
     func bootstrap() async {
         if UITestSeed.seedBackups || UITestSeed.seedDownloadFlow {
             if backups.isEmpty { backups = UITestSeed.fakeBackups() }
@@ -114,8 +134,12 @@ final class AppModel: ObservableObject {
             }
             return
         }
-        if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
-        defer { busy = false }
+        // A rescan never overlaps another operation: when a write,
+        // restore or diagnostics run owns busy, this scan is skipped
+        // (the owner rescans when it finishes).
+        guard let owner = beginBusy(title: L("Scanning Wallet…")) else { return }
+        if !showSpinner { busy = false }
+        defer { endBusy(owner) }
         let store = CardStore.shared
         let result: Result<[WalletCard], Error> = await Task.detached(priority: .userInitiated) {
             do { return .success(try store.scan()) } catch { return .failure(error) }
@@ -144,9 +168,7 @@ final class AppModel: ObservableObject {
                 3, "abc123def456")
             return
         }
-        guard !busy else { return }
-        busy = true
-        busyTitle = L("Writing") + " \(card.displayName)…"
+        guard let owner = beginBusy(title: L("Writing") + " \(card.displayName)…") else { return }
         log = []
         let collector = LineCollector(tag: "wallet")
         let store = CardStore.shared
@@ -158,7 +180,7 @@ final class AppModel: ObservableObject {
                 return .failure(error)
             }
         }.value
-        busy = false
+        endBusy(owner)
         log = collector.snapshot
         switch result {
         case .success(let applied):
@@ -170,9 +192,7 @@ final class AppModel: ObservableObject {
     }
 
     func restore(_ entry: BackupEntry) async {
-        guard !busy else { return }
-        busy = true
-        busyTitle = L("Restoring") + " \(entry.cardName)…"
+        guard let owner = beginBusy(title: L("Restoring") + " \(entry.cardName)…") else { return }
         log = []
         let collector = LineCollector(tag: "backups")
         let store = CardStore.shared
@@ -183,7 +203,7 @@ final class AppModel: ObservableObject {
                 return .failure(error)
             }
         }.value
-        busy = false
+        endBusy(owner)
         log = collector.snapshot
         switch result {
         case .success(let count):
@@ -198,18 +218,25 @@ final class AppModel: ObservableObject {
         // backups() reads manifests + thumbnails from disk; keep it off the
         // main thread like rescan does.
         backups.removeAll { $0.id == entry.id }
-        Task.detached { CardStore.shared.deleteBackup(backupID: entry.id) }
+        Task {
+            await Task.detached { CardStore.shared.deleteBackup(backupID: entry.id) }.value
+            // Re-read from the store so a rescan that finished while
+            // the delete was queued cannot resurrect the entry.
+            if busyOwner == nil {
+                backups = await Task.detached { CardStore.shared.backups() }.value
+            }
+        }
     }
 
     func runDiagnostics() async {
-        guard !busy else { return }
-        busy = true
-        busyTitle = L("Running diagnostics…")
+        guard let owner = beginBusy(title: L("Running diagnostics…")) else { return }
+        // UIDevice is main-actor isolated; capture before detaching.
+        let systemVersion = UIDevice.current.systemVersion
         let text = await Task.detached(priority: .userInitiated) {
-            CardStore.shared.diagnostics()
+            CardStore.shared.diagnostics(systemVersion: systemVersion)
         }.value
         diagnostics = text
-        busy = false
+        endBusy(owner)
     }
 
 }

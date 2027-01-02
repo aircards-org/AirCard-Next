@@ -21,9 +21,12 @@ struct WalletCard: Identifiable, Hashable {
     var artworkHash: String   // Short hash of the current @3x artwork, used to verify that the write succeeded
 
     var displayName: String {
-        if !title.isEmpty { return title }
-        if !organization.isEmpty { return organization }
-        return id
+        // Sanitized again here so a name can never carry a full card
+        // number into the UI, the session log or a backup manifest,
+        // whatever path constructed the card.
+        if !title.isEmpty { return MetadataPrivacy.sanitizeDisplay(title) }
+        if !organization.isEmpty { return MetadataPrivacy.sanitizeDisplay(organization) }
+        return MetadataPrivacy.sanitizeDisplay(id)
     }
 
     var subtitle: String {

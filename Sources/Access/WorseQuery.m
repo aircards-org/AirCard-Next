@@ -11,6 +11,8 @@
 //  that App Group's Library/Caches part issues a sandbox extension token
 //  that actually covers the target. The token is consumed and verified by
 //  opening the target; failures are never cached by the Swift router.
+//  Only the exact App Group group.org.aircards.next is ever used, and an
+//  ambiguous cache state is a hard stop: nothing is reset automatically.
 //
 
 #import "WorseQuery.h"
@@ -296,95 +298,7 @@ static inline BOOL WQCacheSwapRecover(int library)
     return unlinkat(library, WQCacheMarker, 0) == 0;
 }
 
-// Normal startup performs no writes. Only an existing recovery marker or saved
-// directory opens the same cross-process lock used by token issuance.
-static inline BOOL WQRecoverCacheSwapAtPath(NSString *libraryPath)
-{
-    int library = WQOpenDirectoryNoLinks(libraryPath);
-    if (library < 0) return errno == ENOENT;
-    struct stat st;
-    BOOL marker = fstatat(library, WQCacheMarker, &st, AT_SYMLINK_NOFOLLOW) == 0;
-    int markerError = marker ? 0 : errno;
-    BOOL saved = fstatat(library, WQCacheSaved, &st, AT_SYMLINK_NOFOLLOW) == 0;
-    int savedError = saved ? 0 : errno;
-    if ((!marker && markerError != ENOENT) || (!saved && savedError != ENOENT)) { close(library); return NO; }
-    if (!marker && !saved) { close(library); return YES; }
-    int lock = WQOpenRegularAt(library, ".aircardnext-caches-lock", O_RDWR | O_CREAT, 0600);
-    BOOL ok = lock >= 0 && flock(lock, LOCK_EX | LOCK_NB) == 0 && WQCacheSwapRecover(library);
-    int error = errno;
-    if (lock >= 0) close(lock);
-    close(library);
-    if (!ok) errno = error;
-    return ok;
-}
-
-// Manual repair (the startup check's Reset Access Cache): puts Library/Caches
-// back to a plain folder whatever state it is in, e.g. a symbolic link left
-// by another worse_query app sharing the App Group (issue #42). Nothing is
-// deleted: anything in the way is renamed to .aircardnext-caches-reset-<id>. `done`
-// gets a short description of the steps, for the Log.
-static inline BOOL WQCacheSwapReset(int library, NSMutableArray<NSString *> *done)
-{
-    if (unlinkat(library, WQCacheMarkerTemp, 0) == 0) [done addObject:@"removed the temporary marker"];
-    NSString *(^aside)(void) = ^NSString *{ return [@".aircardnext-caches-reset-" stringByAppendingString:NSUUID.UUID.UUIDString]; };
-    struct stat st;
-    if (fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) == 0) {
-        if (S_ISLNK(st.st_mode)) {
-            if (unlinkat(library, "Caches", 0) != 0) return NO;
-            [done addObject:@"removed the Caches link"];
-        } else if (!S_ISDIR(st.st_mode)) {
-            NSString *name = aside();
-            if (renameatx_np(library, "Caches", library, name.fileSystemRepresentation, RENAME_EXCL) != 0) return NO;
-            [done addObject:[@"moved a non-folder Caches to " stringByAppendingString:name]];
-        }
-    } else if (errno != ENOENT) return NO;
-    if (fstatat(library, WQCacheSaved, &st, AT_SYMLINK_NOFOLLOW) == 0) {
-        BOOL cachesFree = fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT;
-        if (cachesFree) {
-            if (renameatx_np(library, WQCacheSaved, library, "Caches", RENAME_EXCL) != 0) return NO;
-            [done addObject:@"restored the preserved Caches"];
-        } else {
-            NSString *name = aside();
-            if (renameatx_np(library, WQCacheSaved, library, name.fileSystemRepresentation, RENAME_EXCL) != 0) return NO;
-            [done addObject:[@"moved the preserved Caches to " stringByAppendingString:name]];
-        }
-    } else if (errno != ENOENT) return NO;
-    if (unlinkat(library, WQCacheMarker, 0) == 0) [done addObject:@"removed the swap marker"];
-    else if (errno != ENOENT) return NO;
-    if (fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0) {
-        if (errno != ENOENT || mkdirat(library, "Caches", 0755) != 0) return NO;
-        [done addObject:@"created Caches"];
-    } else if (!S_ISDIR(st.st_mode)) { errno = EINVAL; return NO; }
-    return fsync(library) == 0;
-}
-
-// Explicit repair only (Reset Access Cache). Token requests keep refusing a
-// .aircardnext-caches-lock that is not a regular file. Repair moves such an entry (a
-// link, folder, pipe...) aside with a no-replace rename to
-// .aircardnext-caches-lock-quarantine-<id>; its target and contents are never
-// followed, opened or removed. Then a new regular lock is created exclusively.
-// Returns the open lock descriptor, or -1 with errno set.
 static const char *const WQCacheLock = ".aircardnext-caches-lock";
-static inline int WQCacheLockOpenForRepair(int library, NSMutableArray<NSString *> *done)
-{
-    int lock = WQOpenRegularAt(library, WQCacheLock, O_RDWR | O_CREAT, 0600);
-    if (lock >= 0) return lock;
-    struct stat st;
-    if (fstatat(library, WQCacheLock, &st, AT_SYMLINK_NOFOLLOW) != 0) return -1;
-    if (S_ISREG(st.st_mode)) { errno = EBUSY; return -1; }   // a regular lock that still could not be opened
-    NSString *name = [@".aircardnext-caches-lock-quarantine-" stringByAppendingString:NSUUID.UUID.UUIDString];
-    if (renameatx_np(library, WQCacheLock, library, name.fileSystemRepresentation, RENAME_EXCL) != 0) return -1;
-    struct stat moved;
-    BOOL same = fstatat(library, name.fileSystemRepresentation, &moved, AT_SYMLINK_NOFOLLOW) == 0 && WQSameObject(&moved, &st);
-    NSString *kind = S_ISLNK(st.st_mode) ? @"link" : S_ISDIR(st.st_mode) ? @"folder" : @"special file";
-    [done addObject:[NSString stringWithFormat:@"moved a non-regular lock (%@%@) to %@", kind,
-                     same ? @"" : @", replaced meanwhile", name]];
-    lock = WQOpenRegularAt(library, WQCacheLock, O_RDWR | O_CREAT | O_EXCL, 0600);
-    if (lock < 0) return -1;
-    if (fsync(library) != 0) { int err = errno; close(lock); errno = err; return -1; }
-    [done addObject:@"created a new lock"];
-    return lock;
-}
 
 static inline BOOL WQCacheSwapBegin(int library, NSString *target)
 {
@@ -521,33 +435,45 @@ static BOOL wq_is_dir(NSString *path) {
     return path.length && lstat(path.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+// The only App Group this app may touch. An entitlement that was
+// stripped, rewritten or extended by signing makes the channel
+// unavailable; another application's shared container is never
+// selected, recovered or modified.
+static NSString *const WQExpectedAppGroup = @"group.org.aircards.next";
+
 static NSString *wq_group_root(NSString *group) {
-    if (!group) return nil;
-    static NSMutableDictionary<NSString *, NSString *> *roots;
+    if (![group isEqualToString:WQExpectedAppGroup]) return nil;
+    static NSString *cachedRoot;
     static NSLock *lock;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ roots = [NSMutableDictionary new]; lock = [NSLock new]; });
+    dispatch_once(&once, ^{ lock = [NSLock new]; });
     [lock lock];
-    NSString *cached = roots[group];
+    NSString *cached = cachedRoot;
     [lock unlock];
     if (cached) return cached;
     NSString *path = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group].path;
-    NSString *root = nil;
+    NSString *fmRoot = WQGroupRootForPath(path);
     BOOL canAskTokens = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26;
     NSString *tokenRoot = canAskTokens ? wq_token_group_root(group) : nil;
-    if (tokenRoot && wq_is_dir(tokenRoot)) {
-        root = tokenRoot;
-    } else {
-        NSString *managed = WQCanonicalVarPath(wq_cm_group_path(group) ?: @"");
-        if (wq_is_dir(managed)) root = managed;
-    }
-    if (!root) {
-        root = WQGroupRootForPath(path);
-        if (root && ![root isEqualToString:path] && !wq_is_dir(root)) root = path;
-    }
+    NSString *managed = WQCanonicalVarPath(wq_cm_group_path(group) ?: @"");
+    if (!wq_is_dir(managed)) managed = nil;
+    if (tokenRoot && !wq_is_dir(tokenRoot)) tokenRoot = nil;
+    if (fmRoot && !wq_is_dir(fmRoot)) fmRoot = nil;
+    // Every system source that answers must agree on the container;
+    // disagreement is ambiguous and the channel stays unavailable.
+    // (Inside LiveContainer the file-manager path is a stand-in, but
+    // WQGroupRootForPath maps it back to the real group root, so the
+    // sources still agree.)
+    NSString *root = tokenRoot ?: managed ?: fmRoot;
     if (!root) return nil;
+    for (NSString *candidate in @[tokenRoot ?: @"", managed ?: @"", fmRoot ?: @""]) {
+        if (candidate.length && ![candidate isEqualToString:root]) {
+            wq_log(@"app group container sources disagree; worse_query unavailable");
+            return nil;
+        }
+    }
     [lock lock];
-    roots[group] = root;
+    cachedRoot = root;
     [lock unlock];
     return root;
 }
@@ -563,35 +489,21 @@ NSString *wq_app_group(void) {
             if (value) groups = (__bridge_transfer NSArray *)value;
             CFRelease(task);
         }
-        // Prefer a group whose NSFileManager folder is the one tokens are
-        // issued for (LiveContainer stand-ins disagree); else the first
-        // group with a reachable root. A group stripped or rewritten by
-        // signing simply yields no root and the router uses hotd0g.
-        NSMutableArray *ordered = [NSMutableArray new];
-        for (id candidate in groups) {
-            if (![candidate isKindOfClass:NSString.class]) continue;
-            NSString *fm = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:candidate].path;
-            BOOL canAsk = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26;
-            NSString *token = canAsk ? wq_token_group_root(candidate) : nil;
-            BOOL agrees = fm.length && token && [token isEqualToString:WQCanonicalVarPath(fm)];
-            if (agrees) { [ordered insertObject:candidate atIndex:0]; break; }
-            [ordered addObject:candidate];
+        // Exact match only, and only with a matching system container.
+        // This check performs no filesystem mutation: cache recovery
+        // happens later, under the lock, inside a grant request, and
+        // a failed recovery fails that grant instead of leaving the
+        // channel marked available.
+        BOOL exact = groups.count == 1 &&
+            [groups.firstObject isKindOfClass:NSString.class] &&
+            [groups.firstObject isEqualToString:WQExpectedAppGroup];
+        if (exact && wq_group_root(WQExpectedAppGroup)) {
+            group = WQExpectedAppGroup;
+            wq_log(@"app group: expected group present");
+        } else {
+            wq_log(@"app group: expected group missing or mismatched (%lu entitled)",
+                   (unsigned long)groups.count);
         }
-        for (id candidate in groups)
-            if ([candidate isKindOfClass:NSString.class] && ![ordered containsObject:candidate])
-                [ordered addObject:candidate];
-        for (NSString *candidate in ordered) {
-            NSString *root = wq_group_root(candidate);
-            if (root) {
-                group = candidate;
-                if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 &&
-                    !WQRecoverCacheSwapAtPath([root stringByAppendingPathComponent:@"Library"]))
-                    wq_log(@"app-group cache recovery requires attention; preserved contents retained");
-                break;
-            }
-        }
-        wq_log(@"app group: %@ (entitled: %@)", group ?: @"NONE",
-               groups.count ? [groups componentsJoinedByString:@", "] : @"none");
     });
     return group;
 }
@@ -688,35 +600,9 @@ static int64_t wq_query_token_ex(NSString *group, BOOL altFlags, BOOL consumeIt,
 
 #pragma mark - Cache swap query
 
-static BOOL wq_reset_access_cache(NSString **errorText) {
-    NSString *group = wq_app_group();
-    NSString *root = wq_group_root(group);
-    if (!root) { if (errorText) *errorText = @"the App Group is missing"; return NO; }
-    NSString *libraryPath = [root stringByAppendingPathComponent:@"Library"];
-    [NSFileManager.defaultManager createDirectoryAtPath:libraryPath withIntermediateDirectories:YES attributes:nil error:nil];
-    int library = WQOpenDirectoryNoLinks(libraryPath);
-    if (library < 0) { if (errorText) *errorText = wq_errno(errno); return NO; }
-    NSMutableArray<NSString *> *done = [NSMutableArray new];
-    int lock = WQCacheLockOpenForRepair(library, done);
-    if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB) != 0) {
-        int err = errno;
-        if (lock >= 0) close(lock);
-        close(library);
-        if (errorText) *errorText = wq_errno(err);
-        return NO;
-    }
-    BOOL ok = WQCacheSwapReset(library, done);
-    int err = errno;
-    close(lock);
-    close(library);
-    wq_log(@"access cache reset: %@%@", done.count ? [done componentsJoinedByString:@", "] : @"nothing to repair",
-           ok ? @"" : [NSString stringWithFormat:@"; FAILED: %@", wq_errno(err)]);
-    if (!ok && errorText) *errorText = wq_errno(err);
-    return ok;
-}
-
 // One query for `target`: swap Caches, ask, restore. Negative codes:
-// -1 unavailable, -4 busy/io, -5 cache state blocks the query (repairable),
+// -1 unavailable, -4 busy/io, -5 cache state blocks the query (hard stop,
+// preserved contents retained), -10 the token query found no result,
 // other negatives from the token query itself.
 static int64_t wq_query(NSString *target, BOOL altFlags) {
     if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26) return -1;
@@ -741,12 +627,14 @@ static int64_t wq_query(NSString *target, BOOL altFlags) {
     @try {
         if (WQCacheSwapBegin(library, target)) {
             handle = wq_query_token_ex(group, altFlags, YES, NULL);
+            if (handle == -5) handle = -10;   // no result, not a cache-state problem
         } else {
             handle = -5;
             wq_log(@"access cache can't start a query: %@", wq_errno(errno));
         }
     } @catch (NSException *exception) {
-        wq_log(@"token query exception: %@", exception.reason);
+        // Exception reasons can embed paths; log the name only.
+        wq_log(@"token query exception: %@", exception.name);
         handle = -9;
     } @finally {
         if (!WQCacheSwapRecover(library)) {
@@ -762,14 +650,16 @@ static int64_t wq_query(NSString *target, BOOL altFlags) {
 
 #pragma mark - Grant
 
-// Only EPERM counts as "the token didn't help"; EACCES/ENOENT are ordinary
-// filesystem answers a token never changes.
+// A grant counts only when the target actually opens. ENOENT (the
+// target vanished), EPERM/EACCES (still refused), ELOOP, EMFILE and
+// every other errno are failures: the handle is released and nothing
+// is cached as a successful grant.
 static BOOL wq_grant_opens(NSString *path) {
     int fd;
     do { fd = open(path.fileSystemRepresentation, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC); }
     while (fd < 0 && errno == EINTR);
     if (fd >= 0) { close(fd); return YES; }
-    return errno != EPERM;
+    return NO;
 }
 
 // Consumed handles are kept (bounded, LRU) so the extension stays alive;
@@ -832,26 +722,20 @@ static NSDictionary<NSString *, id> *wq_grant_path_locked(NSString *path) {
     static int preferAlt = -1;
     BOOL altFirst = preferAlt >= 0 ? (BOOL)preferAlt
         : NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27;
+    // No automatic cache reset: an ambiguous cache state (-5) is a
+    // hard stop that preserves the recovery evidence, and an ordinary
+    // query failure never triggers filesystem repair.
     int64_t handle = wq_query(target, altFirst);
-    if (handle == -5) {
-        static CFAbsoluteTime lastRepair;
-        if (CFAbsoluteTimeGetCurrent() - lastRepair > 60) {
-            lastRepair = CFAbsoluteTimeGetCurrent();
-            NSString *error = nil;
-            BOOL repaired = wq_reset_access_cache(&error);
-            wq_log(@"access cache repaired automatically%@", repaired ? @"" :
-                   [NSString stringWithFormat:@" — FAILED: %@", error ?: @"?"]);
-            if (repaired) handle = wq_query(target, altFirst);
-        }
-    }
     BOOL usedAlt = altFirst;
     if (handle >= 0 && !wq_grant_opens(target)) {
-        wq_log(@"token for %@ doesn't open it (%@ flags); trying the other flags",
-               target, altFirst ? @"alternative" : @"standard");
+        wq_log(@"token doesn't open the target (%@ flags); trying the other flags",
+               altFirst ? @"alternative" : @"standard");
         wq_release_handle(handle);
         handle = -8;
     }
-    if (handle < 0 && handle != -1 && handle != -2) {
+    // Only token-level failures are worth the other flag set; busy,
+    // cache-state and unavailable outcomes would repeat identically.
+    if (handle == -3 || handle == -6 || handle == -7 || handle == -8 || handle == -10) {
         int64_t alt = wq_query(target, !altFirst);
         if (alt >= 0 && !wq_grant_opens(target)) {
             wq_release_handle(alt);
@@ -859,8 +743,12 @@ static NSDictionary<NSString *, id> *wq_grant_path_locked(NSString *path) {
         }
         if (alt >= 0) { handle = alt; usedAlt = !altFirst; }
     }
-    if (handle < 0)
-        return @{ @"ok": @NO, @"detail": [NSString stringWithFormat:@"query refused (code %lld)", handle] };
+    if (handle < 0) {
+        NSString *detail = handle == -5
+            ? @"access cache state blocks the query; preserved contents retained"
+            : [NSString stringWithFormat:@"query refused (code %lld)", handle];
+        return @{ @"ok": @NO, @"detail": detail };
+    }
     if (preferAlt < 0) preferAlt = usedAlt;
     wq_store_handle(target, handle);
     return @{ @"ok": @YES, @"detail": usedAlt ? @"alternative flags" : @"standard flags" };

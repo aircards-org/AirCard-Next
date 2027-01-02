@@ -66,10 +66,43 @@ void hd_set_logger(HDLogCallback log) {
     gLog = log;
 }
 
+// Log lines are shareable (session log): truncate container paths so
+// per-pass directory names never leave the device in a log.
+static NSString *HDRedactedLogLine(NSString *line) {
+    NSMutableString *out = [line mutableCopy];
+    for (NSString *prefix in @[@"/private/var/mobile/", @"/var/mobile/"]) {
+        NSUInteger searchFrom = 0;
+        while (searchFrom < out.length) {
+            NSRange found = [out rangeOfString:prefix
+                                       options:0
+                                         range:NSMakeRange(searchFrom, out.length - searchFrom)];
+            if (found.location == NSNotFound) break;
+            NSUInteger end = NSMaxRange(found);
+            while (end < out.length) {
+                unichar c = [out characterAtIndex:end];
+                if (c == ' ' || c == '\t' || c == '"' || c == '\'' || c == ')') break;
+                end++;
+            }
+            NSString *path = [out substringWithRange:NSMakeRange(found.location, end - found.location)];
+            NSArray<NSString *> *components = [path componentsSeparatedByString:@"/"];
+            NSMutableArray<NSString *> *kept = [NSMutableArray new];
+            for (NSString *component in components) {
+                if (component.length && kept.count < 4) [kept addObject:component];
+            }
+            NSString *replacement = [NSString stringWithFormat:@"/%@/…",
+                                     [kept componentsJoinedByString:@"/"]];
+            [out replaceCharactersInRange:NSMakeRange(found.location, end - found.location)
+                               withString:replacement];
+            searchFrom = found.location + replacement.length;
+        }
+    }
+    return out;
+}
+
 static void L(NSString *format, ...) {
     va_list args;
     va_start(args, format);
-    NSString *line = [[NSString alloc] initWithFormat:format arguments:args];
+    NSString *line = HDRedactedLogLine([[NSString alloc] initWithFormat:format arguments:args]);
     va_end(args);
     NSLog(@"[hotd0g] %@", line);
     HDLogCallback log = gLog;
@@ -1233,107 +1266,6 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
     }
     L(@"write %@: %lu bytes", canonical, (unsigned long)data.length);
     return @{ @"ok": @YES, @"stage": @"done" };
-}
-
-#pragma mark - file lock
-
-NSDictionary *hd_file_flags(NSString *path) {
-    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
-    if (!canonical.length) {
-        return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
-    }
-    NSString *directory = [canonical stringByDeletingLastPathComponent];
-    NSDictionary *grant = EnsureGranted(directory);
-    if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
-
-    const char *filePath = canonical.fileSystemRepresentation;
-    struct stat info;
-    int rc = filePath ? lstat(filePath, &info) : -1;
-    int statErrno = filePath ? errno : EINVAL;
-    if (rc != 0 && (statErrno == EACCES || statErrno == EPERM)) {
-        MarkGranted(directory, NO);
-        grant = EnsureGranted(directory);
-        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
-        rc = lstat(filePath, &info);
-        statErrno = errno;
-    }
-    if (rc != 0) {
-        int code = statErrno;
-        return @{ @"ok": @NO, @"stage": @"lstat", @"errnoValue": @(code),
-                  @"detail": ErrnoDetail(code) };
-    }
-
-    BOOL locked = (info.st_flags & UF_IMMUTABLE) != 0;
-    return @{ @"ok": @YES, @"stage": @"done", @"flags": @(info.st_flags),
-              @"locked": @(locked) };
-}
-
-NSDictionary *hd_set_file_locked(NSString *path, BOOL locked) {
-    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
-    if (!canonical.length) {
-        return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
-    }
-    NSString *directory = [canonical stringByDeletingLastPathComponent];
-    NSDictionary *grant = EnsureGranted(directory);
-    if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
-
-    const char *filePath = canonical.fileSystemRepresentation;
-    struct stat info;
-    int rc = filePath ? lstat(filePath, &info) : -1;
-    int statErrno = filePath ? errno : EINVAL;
-    if (rc != 0 && (statErrno == EACCES || statErrno == EPERM)) {
-        MarkGranted(directory, NO);
-        grant = EnsureGranted(directory);
-        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
-        rc = lstat(filePath, &info);
-        statErrno = errno;
-    }
-    if (rc != 0) {
-        int code = statErrno;
-        return @{ @"ok": @NO, @"stage": @"lstat", @"errnoValue": @(code),
-                  @"detail": ErrnoDetail(code) };
-    }
-
-    // Only the user-immutable flag is touched; every other flag keeps its value.
-    u_long wanted = locked ? (info.st_flags | UF_IMMUTABLE)
-                           : (info.st_flags & ~(u_long)UF_IMMUTABLE);
-    if (wanted == info.st_flags) {
-        return @{ @"ok": @YES, @"stage": @"done", @"locked": @(locked),
-                  @"detail": locked ? @"already locked" : @"already unlocked" };
-    }
-
-    rc = filePath ? chflags(filePath, wanted) : -1;
-    int chflagsErrno = filePath ? errno : EINVAL;
-    if (rc != 0 && (chflagsErrno == EACCES || chflagsErrno == EPERM)) {
-        // A stale access grant also shows up as EPERM, so renew it once.
-        MarkGranted(directory, NO);
-        grant = EnsureGranted(directory);
-        if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
-        rc = chflags(filePath, wanted);
-        chflagsErrno = errno;
-    }
-    if (rc != 0) {
-        int code = chflagsErrno;
-        L(@"chflags %@ failed: %@", canonical, ErrnoDetail(code));
-        return @{ @"ok": @NO, @"stage": @"chflags", @"errnoValue": @(code),
-                  @"detail": ErrnoDetail(code) };
-    }
-
-    struct stat check;
-    if (!filePath || lstat(filePath, &check) != 0) {
-        int code = filePath ? errno : EINVAL;
-        return @{ @"ok": @NO, @"stage": @"lstat", @"errnoValue": @(code),
-                  @"detail": ErrnoDetail(code) };
-    }
-    BOOL nowLocked = (check.st_flags & UF_IMMUTABLE) != 0;
-    L(@"chflags %@: locked=%d (flags 0x%lx -> 0x%lx)", canonical, nowLocked,
-      (unsigned long)info.st_flags, (unsigned long)check.st_flags);
-    if (nowLocked != locked) {
-        return @{ @"ok": @NO, @"stage": @"verify", @"locked": @(nowLocked),
-                  @"detail": locked ? @"the immutable flag was not kept"
-                                    : @"the immutable flag could not be cleared" };
-    }
-    return @{ @"ok": @YES, @"stage": @"done", @"locked": @(nowLocked) };
 }
 
 int64_t hd_consume_token(NSString *token) {

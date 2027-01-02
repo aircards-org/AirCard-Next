@@ -172,3 +172,5 @@
 "worse_query only" = "仅 worse_query";
 "Available" = "可用";
 "Unavailable" = "不可用";
+"Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed or changed by signing), hotd0g is always used. Changing the route applies to new grants; permissions already granted may stay effective until the app exits." = "“自动”会先尝试 worse_query，失败时回退到 hotd0g。若 worse_query 无法工作（iOS 版本已修复该方法，或 App Group 被签名移除或更改），将始终使用 hotd0g。切换通道只影响新的授权；已获得的权限可能持续有效，直到退出应用。";
+"Original artwork %@ is empty or not a regular file, so it could not be restored; nothing was changed" = "原始卡面文件 %@ 为空或不是普通文件，无法在之后还原；未做任何更改";

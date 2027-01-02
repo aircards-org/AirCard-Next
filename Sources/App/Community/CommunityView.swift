@@ -1264,11 +1264,15 @@ private struct ApplyDownloadedCardFaceSheet: View {
             if hadToScan {
                 await model.rescan(showSpinner: false)
             }
-            // Single card: skip the list, straight to the editor.
-            // Instant when cards were already loaded (no list flash to
-            // animate away from); animated after a visible spinner.
-            if selectedCardID == nil, model.cards.count == 1 {
-                select(model.cards.first?.id, animated: hadToScan)
+            // Single primary card: skip the list, straight to the
+            // editor. A sole non-primary pass (ticket, key, boarding
+            // pass) is never auto-selected; the user picks it
+            // explicitly. Instant when cards were already loaded (no
+            // list flash to animate away from); animated after a
+            // visible spinner.
+            if selectedCardID == nil, model.cards.count == 1,
+               let only = model.cards.first, only.kind.isPrimary {
+                select(only.id, animated: hadToScan)
             }
         }
     }

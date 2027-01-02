@@ -169,30 +169,74 @@ enum Hotd0g {
 
     private static let routeDefaultsKey = "AccessRoute.v1"
     private static let routeLock = NSLock()
+    private static var routeState = RouteState(
+        route: AccessRoute(rawValue: UserDefaults.standard.integer(forKey: routeDefaultsKey)) ?? .automatic)
     private static var grantedPaths: [String: AccessChannel] = [:]
     private static var lastChannel: AccessChannel?
 
     static var route: AccessRoute {
         get {
-            AccessRoute(rawValue: UserDefaults.standard.integer(forKey: routeDefaultsKey)) ?? .automatic
+            routeLock.lock(); defer { routeLock.unlock() }
+            return routeState.route
         }
         set {
             routeLock.lock()
-            let changed = newValue != route
-            UserDefaults.standard.set(newValue.rawValue, forKey: routeDefaultsKey)
+            // Grants from the old route must not answer for the new
+            // one; they are re-requested on next use, and completions
+            // still in flight from the old route are rejected by
+            // generation. The consumed extensions themselves stay
+            // valid until process exit. During a write/restore
+            // transaction the change is deferred until it ends.
+            let changed = routeState.requestRoute(newValue)
+            let deferred = routeState.hasPendingRoute
             if changed {
-                // Grants from the old route must not answer for the new
-                // one; they are re-requested on next use. The consumed
-                // extensions themselves stay valid until process exit.
                 grantedPaths.removeAll()
+                lastChannel = nil
+                UserDefaults.standard.set(routeState.route.rawValue, forKey: routeDefaultsKey)
             }
             routeLock.unlock()
-            FacetLog.shared.append("[access] route set to \(newValue.label)")
+            if deferred {
+                FacetLog.shared.append("[access] route change to \(newValue.label) deferred until the current write finishes")
+            } else {
+                FacetLog.shared.append("[access] route set to \(newValue.label)")
+            }
         }
     }
 
-    /// True when worse_query can work here: supported OS build plus an
-    /// App Group entitlement that survived signing.
+    /// Generation of the current route; cached roots and grants are
+    /// only valid for the generation that acquired them.
+    static var routeGeneration: Int {
+        routeLock.lock(); defer { routeLock.unlock() }
+        return routeState.generation
+    }
+
+    /// Marks a write/restore transaction: route changes are deferred
+    /// until the matching endTransaction, so a transaction never
+    /// switches channel halfway through.
+    static func beginTransaction() {
+        routeLock.lock()
+        routeState.beginTransaction()
+        routeLock.unlock()
+    }
+
+    static func endTransaction() {
+        routeLock.lock()
+        let changed = routeState.endTransaction()
+        if changed {
+            grantedPaths.removeAll()
+            lastChannel = nil
+            UserDefaults.standard.set(routeState.route.rawValue, forKey: routeDefaultsKey)
+        }
+        let label = routeState.route.label
+        routeLock.unlock()
+        if changed {
+            FacetLog.shared.append("[access] deferred route change applied: \(label)")
+        }
+    }
+
+    /// True when worse_query is eligible here: supported OS build plus
+    /// the exact App Group entitlement with a matching container.
+    /// Eligibility is not a grant; a request can still fail.
     static var worseQueryAvailable: Bool { wq_available() }
 
     static var appGroup: String? { wq_app_group() }
@@ -209,10 +253,41 @@ enum Hotd0g {
         route.channelOrder(worseQueryAvailable: worseQueryAvailable).contains(.hotd0g)
     }
 
-    private static func recordGrant(_ path: String, _ channel: AccessChannel) {
-        routeLock.lock()
+    /// Where an access grant actually came from, for diagnostics.
+    /// Imported tokens and an unsandboxed process are not hotd0g.
+    enum GrantProvenance: Equatable {
+        case channel(AccessChannel)
+        case importedToken
+        case unsandboxed
+
+        var label: String {
+            switch self {
+            case .channel(let channel): return channel.label
+            case .importedToken: return "imported token"
+            case .unsandboxed: return "unsandboxed"
+            }
+        }
+    }
+
+    /// Records a verified grant only when the route has not changed
+    /// since the request started. Returns false for a stale
+    /// completion, which must not repopulate the cleared cache.
+    private static func recordGrant(_ path: String, _ channel: AccessChannel,
+                                    generation: Int) -> Bool {
+        routeLock.lock(); defer { routeLock.unlock() }
+        guard routeState.isCurrent(generation) else { return false }
         grantedPaths[normalizePath(path)] = channel
         lastChannel = channel
+        return true
+    }
+
+    private static func evictGrant(for path: String) {
+        let target = normalizePath(path)
+        routeLock.lock()
+        grantedPaths.removeValue(forKey: target)
+        for root in Array(grantedPaths.keys) where target.hasPrefix(root + "/") {
+            grantedPaths.removeValue(forKey: root)
+        }
         routeLock.unlock()
     }
 
@@ -227,21 +302,28 @@ enum Hotd0g {
         return nil
     }
 
-    /// Whether the target can now be opened. Only EPERM (sandbox denial)
-    /// counts as "the grant did not help"; ENOENT/EACCES are ordinary
-    /// filesystem answers a token never changes.
-    private static func grantOpens(_ path: String) -> Bool {
+    /// Verifies a grant by actually opening the target. Only a
+    /// successful open is success: ENOENT, EPERM, EACCES, ELOOP,
+    /// EMFILE and every other errno are failures that must not be
+    /// cached as a successful grant.
+    private static func verifyGrantOpens(_ path: String) -> GrantVerification {
         var fd: Int32 = -1
         repeat { fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK) } while fd < 0 && errno == EINTR
-        if fd >= 0 { close(fd); return true }
-        return errno != EPERM
+        if fd >= 0 { close(fd); return .opened }
+        return GrantVerification.classify(errnoValue: errno)
     }
 
-    @discardableResult
-    static func connect() -> Bool {
-        if !activeTokenPaths.isEmpty { return true }
-        if worseQueryAvailable { return true }
-        return dict(hd_connect())["ok"] as? Bool == true
+    /// Eligibility summary for diagnostics: what could grant access,
+    /// kept separate from what any particular operation actually used.
+    static func eligibilitySummary() -> String {
+        var parts: [String] = []
+        parts.append("worse_query " + (worseQueryAvailable ? "eligible" : "unavailable"))
+        parts.append("hotd0g probe " + (dict(hd_connect())["ok"] as? Bool == true ? "ok" : "failed"))
+        if !activeTokenPaths.isEmpty {
+            parts.append("imported tokens: \(activeTokenPaths.count)")
+        }
+        if isUnsandboxed { parts.append("unsandboxed") }
+        return parts.joined(separator: ", ")
     }
 
     /// True when the binary carries the TrollStore no-sandbox entitlement, so
@@ -254,39 +336,73 @@ enum Hotd0g {
         return false
     }()
 
-    static func grant(_ path: String) throws {
-        if isUnsandboxed { return }
-        if hasTokenCoverage(for: path) { return }
-        if cachedChannel(for: path) != nil, grantOpens(path) { return }
-        var failures: [String] = []
-        for channel in route.channelOrder(worseQueryAvailable: worseQueryAvailable) {
-            switch channel {
-            case .worseQuery:
-                let result = dict(wq_grant_path(path))
-                if result["ok"] as? Bool == true {
-                    recordGrant(path, .worseQuery)
-                    return
+    /// Grants access to `path`, verifying by actually opening it, and
+    /// reports where the grant came from. Failures are never cached;
+    /// a cached grant that no longer opens is evicted and re-requested.
+    @discardableResult
+    static func grant(_ path: String) throws -> GrantProvenance {
+        if isUnsandboxed { return .unsandboxed }
+        if hasTokenCoverage(for: path), verifyGrantOpens(path).isSuccess {
+            return .importedToken
+        }
+        // Restart once if the route changes mid-request, so the grant
+        // that answers is always from the current route.
+        for _ in 0..<2 {
+            routeLock.lock()
+            let generation = routeState.generation
+            let order = routeState.route.channelOrder(worseQueryAvailable: worseQueryAvailable)
+            routeLock.unlock()
+            if let channel = cachedChannel(for: path) {
+                if verifyGrantOpens(path).isSuccess {
+                    return .channel(channel)
                 }
-                failures.append("worse_query: \(result["detail"] as? String ?? "refused")")
-            case .hotd0g:
-                do {
-                    try check(dict(hd_grant_path(path)))
+                evictGrant(for: path)
+            }
+            var failures: [String] = []
+            var stale = false
+            for channel in order {
+                switch channel {
+                case .worseQuery:
+                    let result = dict(wq_grant_path(path))
+                    guard result["ok"] as? Bool == true else {
+                        failures.append("worse_query: \(result["detail"] as? String ?? "refused")")
+                        continue
+                    }
+                    guard verifyGrantOpens(path).isSuccess else {
+                        failures.append("worse_query: grant did not open the target")
+                        continue
+                    }
+                    guard recordGrant(path, .worseQuery, generation: generation) else {
+                        stale = true
+                        break
+                    }
+                    return .channel(.worseQuery)
+                case .hotd0g:
+                    do {
+                        try check(dict(hd_grant_path(path)))
+                    } catch {
+                        failures.append("hotd0g: \(error.localizedDescription)")
+                        continue
+                    }
                     // Verify by actually opening: a grant the sandbox
-                    // still refuses must fall through to the next channel
-                    // instead of failing later inside file I/O.
-                    guard grantOpens(path) else {
+                    // still refuses must fall through to the next
+                    // channel instead of failing later inside file I/O.
+                    guard verifyGrantOpens(path).isSuccess else {
                         failures.append("hotd0g: grant did not open the target")
                         continue
                     }
-                    recordGrant(path, .hotd0g)
-                    return
-                } catch {
-                    failures.append("hotd0g: \(error.localizedDescription)")
+                    guard recordGrant(path, .hotd0g, generation: generation) else {
+                        stale = true
+                        break
+                    }
+                    return .channel(.hotd0g)
                 }
             }
+            if stale { continue }
+            // Failures are not cached: the next request retries.
+            throw Hotd0gError.access(failures.joined(separator: "; "))
         }
-        // Failures are not cached: the next request retries both channels.
-        throw Hotd0gError.access(failures.joined(separator: "; "))
+        throw Hotd0gError.access("access route changed during the grant request")
     }
 
     // MARK: - File I/O
@@ -294,9 +410,12 @@ enum Hotd0g {
     /// Reads a whole file, or nil when it does not exist.
     static func readOptional(_ path: String) throws -> Data? {
         // A routed grant (either channel) covers the parent folder, so a
-        // plain open works; the shim's own hotd0g read stays as fallback.
+        // plain open works; the shim's own hotd0g read stays as fallback
+        // where the route allows hotd0g.
+        var grantError: Error?
         if !hasTokenCoverage(for: path), !isUnsandboxed {
-            try? grant((path as NSString).deletingLastPathComponent)
+            do { try grant((path as NSString).deletingLastPathComponent) }
+            catch { grantError = error }
         }
         if hasTokenCoverage(for: path) || cachedChannel(for: path) != nil
             || cachedChannel(for: (path as NSString).deletingLastPathComponent) != nil
@@ -324,7 +443,7 @@ enum Hotd0g {
             return out
         }
         guard hotd0gAllowed else {
-            throw Hotd0gError.access("worse_query grant did not cover the parent folder")
+            throw grantError ?? Hotd0gError.access("worse_query grant did not cover the parent folder")
         }
         let result = dict(hd_read_file(path))
         if result["ok"] as? Bool == true { return result["data"] as? Data ?? Data() }
@@ -370,8 +489,10 @@ enum Hotd0g {
     /// Writes in place without pre-truncating on open (truncates only after all
     /// bytes land, retrying on EINTR). The file must already exist.
     static func write(_ path: String, _ data: Data) throws {
+        var grantError: Error?
         if !hasTokenCoverage(for: path), !isUnsandboxed {
-            try? grant((path as NSString).deletingLastPathComponent)
+            do { try grant((path as NSString).deletingLastPathComponent) }
+            catch { grantError = error }
         }
         if hasTokenCoverage(for: path)
             || cachedChannel(for: (path as NSString).deletingLastPathComponent) != nil
@@ -391,7 +512,7 @@ enum Hotd0g {
             return
         }
         guard hotd0gAllowed else {
-            throw Hotd0gError.access("worse_query grant did not cover the parent folder")
+            throw grantError ?? Hotd0gError.access("worse_query grant did not cover the parent folder")
         }
         try check(dict(hd_write_file(path, data)))
     }
@@ -605,18 +726,6 @@ enum Hotd0g {
         } else {
             _ = unlink(norm)
         }
-    }
-
-    // MARK: - Immutable flag
-
-    static func isLocked(_ path: String) -> Bool? {
-        let result = dict(hd_file_flags(path))
-        guard result["ok"] as? Bool == true else { return nil }
-        return (result["locked"] as? NSNumber)?.boolValue
-    }
-
-    static func setLocked(_ path: String, _ locked: Bool) throws {
-        try check(dict(hd_set_file_locked(path, locked)))
     }
 
     // MARK: - Diagnostics / logging

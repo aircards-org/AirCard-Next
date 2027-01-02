@@ -37,9 +37,11 @@ final class FacetLog: ObservableObject {
         return f
     }()
 
-    /// Append one line from any thread.
+    /// Append one line from any thread. Lines are redacted at this
+    /// boundary (long digit runs masked, container paths truncated)
+    /// because the log is shareable.
     nonisolated func append(_ text: String) {
-        let line = "[\(Self.formatter.string(from: .now))] \(text)"
+        let line = "[\(Self.formatter.string(from: .now))] \(MetadataPrivacy.redactLogLine(text))"
         Task { @MainActor in
             self.lines.append(line)
             if self.lines.count > self.capacity {

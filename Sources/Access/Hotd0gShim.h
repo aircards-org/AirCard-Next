@@ -73,22 +73,6 @@ NSDictionary<NSString *, id> *hd_read_file(NSString *path);
 HD_SWIFT_NONISOLATED
 NSDictionary<NSString *, id> *hd_write_file(NSString *path, NSData *data);
 
-/// Reads the file flags of `path` (grants access to the parent directory first).
-///
-/// Returns @{ @"ok": @YES/@NO, @"stage": NSString, @"detail": NSString,
-///            @"flags": NSNumber, @"locked": NSNumber (on success) }.
-HD_SWIFT_NONISOLATED
-NSDictionary<NSString *, id> *hd_file_flags(NSString *path);
-
-/// Sets or clears only the user-immutable flag (UF_IMMUTABLE) of `path` and
-/// reads the flags back to confirm. A locked file rejects writes, deletion, and
-/// renaming until it is unlocked again.
-///
-/// Returns @{ @"ok": @YES/@NO, @"stage": NSString, @"detail": NSString,
-///            @"locked": NSNumber, @"errnoValue": NSNumber (on failure) }.
-HD_SWIFT_NONISOLATED
-NSDictionary<NSString *, id> *hd_set_file_locked(NSString *path, BOOL locked);
-
 /// Reports the running signature: whether `com.apple.developer.siri` is present,
 /// the team identifier, the application identifier, and whether the embedded
 /// profile mentions the entitlement. Diagnostic only; never throws.

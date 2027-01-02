@@ -297,6 +297,9 @@ struct DiagnosticsView: View {
                 .onChange(of: route) { newValue in
                     Hotd0g.route = newValue
                 }
+                // No route change during a write/restore transaction;
+                // Hotd0g also defers programmatic changes.
+                .disabled(model.busy)
                 HStack {
                     Text("worse_query")
                     Spacer()
@@ -306,7 +309,7 @@ struct DiagnosticsView: View {
             } header: {
                 Text(L("Access Route"))
             } footer: {
-                Text(L("Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed by signing), hotd0g is always used."))
+                Text(L("Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed or changed by signing), hotd0g is always used. Changing the route applies to new grants; permissions already granted may stay effective until the app exits."))
             }
             Section {
                 Button {

@@ -47,8 +47,10 @@ targets:
       - path: Tests/DownloadPolicyTests.swift
       - path: Tests/PassMetadataTests.swift
       - path: Tests/AccessRouteTests.swift
+      - path: Tests/CardArtworkPolicyTests.swift
       - path: Sources/Core/AccessRoute.swift
       - path: Sources/Core/PassMetadata.swift
+      - path: Sources/Core/CardArtworkPolicy.swift
       - path: Sources/App/Community/NavigationPolicy.swift
       - path: Sources/App/Community/DownloadPolicy.swift
     settings:

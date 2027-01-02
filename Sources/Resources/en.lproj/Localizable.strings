@@ -169,4 +169,5 @@
 "worse_query only" = "worse_query only";
 "Available" = "Available";
 "Unavailable" = "Unavailable";
-"Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed by signing), hotd0g is always used." = "Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed by signing), hotd0g is always used.";
+"Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed or changed by signing), hotd0g is always used. Changing the route applies to new grants; permissions already granted may stay effective until the app exits." = "Automatic tries worse_query first and falls back to hotd0g. Where worse_query cannot work (patched iOS build or App Group removed or changed by signing), hotd0g is always used. Changing the route applies to new grants; permissions already granted may stay effective until the app exits.";
+"Original artwork %@ is empty or not a regular file, so it could not be restored; nothing was changed" = "Original artwork %@ is empty or not a regular file, so it could not be restored; nothing was changed";

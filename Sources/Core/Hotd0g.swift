@@ -637,15 +637,15 @@ enum Hotd0g {
         while probe.count > 1 {
             var st = stat()
             if stat(probe, &st) == 0 {
-                try? grant(probe)
+                _ = try? grant(probe)
                 break
             }
             let parent = (probe as NSString).deletingLastPathComponent
             if parent == probe { break }
-            try? grant(parent)
+            _ = try? grant(parent)
             probe = parent
         }
-        try? grant("/private/var/mobile/Library")
+        _ = try? grant("/private/var/mobile/Library")
 
         let comps = norm.split(separator: "/").map(String.init)
         var current = ""
@@ -655,7 +655,7 @@ enum Hotd0g {
             if stat(current, &st) == 0 { continue }
             if mkdir(current, 0o755) != 0 && errno != EEXIST {
                 let parent = (current as NSString).deletingLastPathComponent
-                try? grant(parent)
+                _ = try? grant(parent)
                 if mkdir(current, 0o755) != 0 && errno != EEXIST {
                     throw Hotd0gError.io("mkdir \((current as NSString).lastPathComponent): " + String(cString: strerror(errno)))
                 }
@@ -666,20 +666,20 @@ enum Hotd0g {
     static func fileExists(_ path: String) -> Bool {
         let norm = normalizePath(path)
         let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
+        _ = try? grant(dir)
         var st = stat()
         if stat(norm, &st) == 0 { return true }
-        try? grant("/private/var/mobile/Library")
+        _ = try? grant("/private/var/mobile/Library")
         return stat(norm, &st) == 0
     }
 
     static func modificationDate(_ path: String) -> Date? {
         let norm = normalizePath(path)
         let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
+        _ = try? grant(dir)
         var st = stat()
         if stat(norm, &st) != 0 {
-            try? grant("/private/var/mobile/Library")
+            _ = try? grant("/private/var/mobile/Library")
             guard stat(norm, &st) == 0 else { return nil }
         }
         let sec = TimeInterval(st.st_mtimespec.tv_sec) + TimeInterval(st.st_mtimespec.tv_nsec) / 1_000_000_000
@@ -688,11 +688,11 @@ enum Hotd0g {
 
     static func listDirectory(_ path: String) -> [String] {
         let norm = normalizePath(path)
-        try? grant(norm)
+        _ = try? grant(norm)
         var dp = opendir(norm)
         if dp == nil {
-            try? grant((norm as NSString).deletingLastPathComponent)
-            try? grant("/private/var/mobile/Library")
+            _ = try? grant((norm as NSString).deletingLastPathComponent)
+            _ = try? grant("/private/var/mobile/Library")
             dp = opendir(norm)
         }
         guard let dirp = dp else { return [] }
@@ -714,8 +714,8 @@ enum Hotd0g {
     static func removeDirectoryRecursive(_ path: String) {
         let norm = normalizePath(path)
         let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
-        try? grant("/private/var/mobile/Library")
+        _ = try? grant(dir)
+        _ = try? grant("/private/var/mobile/Library")
         var st = stat()
         guard lstat(norm, &st) == 0 else { return }
         if (st.st_mode & S_IFMT) == S_IFDIR {

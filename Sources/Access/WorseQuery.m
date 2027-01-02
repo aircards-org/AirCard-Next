@@ -452,7 +452,8 @@ static NSString *wq_group_root(NSString *group) {
     [lock unlock];
     if (cached) return cached;
     NSString *path = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group].path;
-    NSString *fmRoot = WQGroupRootForPath(path);
+    NSString *fmRoot = WQCanonicalVarPath(WQGroupRootForPath(path) ?: @"");
+    if (!fmRoot.length) fmRoot = nil;
     BOOL canAskTokens = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26;
     NSString *tokenRoot = canAskTokens ? wq_token_group_root(group) : nil;
     NSString *managed = WQCanonicalVarPath(wq_cm_group_path(group) ?: @"");
@@ -479,9 +480,17 @@ static NSString *wq_group_root(NSString *group) {
 }
 
 NSString *wq_app_group(void) {
+    // Only a positive result is cached: a transient container-query
+    // failure must not disable the channel for the process lifetime.
     static NSString *group;
+    static NSLock *lock;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{
+    dispatch_once(&once, ^{ lock = [NSLock new]; });
+    [lock lock];
+    NSString *cached = group;
+    [lock unlock];
+    if (cached) return cached;
+    {
         NSArray *groups = nil;
         SecTaskRef task = SecTaskCreateFromSelf(kCFAllocatorDefault);
         if (task) {
@@ -498,14 +507,23 @@ NSString *wq_app_group(void) {
             [groups.firstObject isKindOfClass:NSString.class] &&
             [groups.firstObject isEqualToString:WQExpectedAppGroup];
         if (exact && wq_group_root(WQExpectedAppGroup)) {
+            [lock lock];
             group = WQExpectedAppGroup;
+            [lock unlock];
             wq_log(@"app group: expected group present");
         } else {
-            wq_log(@"app group: expected group missing or mismatched (%lu entitled)",
-                   (unsigned long)groups.count);
+            static BOOL loggedMissing;
+            if (!loggedMissing) {
+                loggedMissing = YES;
+                wq_log(@"app group: expected group missing or mismatched (%lu entitled)",
+                       (unsigned long)groups.count);
+            }
         }
-    });
-    return group;
+    }
+    [lock lock];
+    NSString *result = group;
+    [lock unlock];
+    return result;
 }
 
 #pragma mark - Availability

@@ -142,7 +142,7 @@ struct PassMetadata {
             // the payload transmitted to a terminal and can carry the
             // full card number.
             let network = MetadataPrivacy.sanitizeDisplay(payment["network"] as? String ?? "", maxLength: 32)
-            meta.network = network.filter { $0.isNumber }.count >= 5 ? "" : network
+            meta.network = network.filter { $0.isNumber }.count >= 4 ? "" : network
         }
         meta.title = !logo.isEmpty ? logo : (!desc.isEmpty ? desc : meta.organization)
         meta.kind = classify(obj, payment: payment)
